@@ -1,9 +1,11 @@
 ---
 description: >-
-  Requires an agent to exhaust safe, in-scope ways of proceeding before asking the user anything, then to ask the fewest
-  questions carrying the context needed to answer them, without waiving any reserved authorization.
+  Requires an agent to exhaust safe, in-scope ways of proceeding before asking the user anything or handing the user a
+  step, then to ask the fewest questions carrying the context needed to answer them, and hand over only steps needing the
+  user, without waiving any reserved authorization.
 when_to_use: >-
-  Use before asking the user for information, confirmation, a preference, or a decision during repository work.
+  Use before asking the user for information, confirmation, a preference, or a decision, or before listing a step for
+  the user, during repository work.
 ---
 
 # Last-Resort Questions
@@ -48,6 +50,19 @@ A question with that context is a decision the user can make in one pass. A ques
 investigation. Where a choice has several defensible answers, offer mutually exclusive options with exactly one marked
 as recommended; [Grill Me](../../../.agents/skills/grill-me/SKILL.md) is the fuller form.
 
+## Steps Handed to the User
+
+Before listing, asking for, or handing the user a step, check whether the user already decided or approved it and
+whether the agent's own access and tools can do it.
+
+- **Hand over only what needs the user.** Such a step needs the user's own access, presence, or a new decision,
+  including an authorization reserved to them. Followed: each handed step names what only the user supplies. Violated: a
+  handed step the user already decided, or that the agent's access could carry out.
+- **Do the rest.** A step the user already decided or approved, or the agent can do itself, it does and never lists as
+  the user's. Followed: it is done first and absent from the user's list. Violated: it still appears in the user's list.
+
+Reason: a listed step the agent could do, or one the user already decided, wastes time and misstates the blocker.
+
 ## What This Does Not Waive
 
 Exhausting the repository never substitutes for an authorization a rule reserves to the user — to commit, publish,
@@ -62,5 +77,5 @@ does not forbid them.
 
 ## Why Review Enforces It
 
-Whether a question was necessary depends on the context of the task, which no validator can read. Contextual review
-judges it, and a mechanical gate would only count questions.
+Whether a question or handed step was necessary depends on the task's context, which no validator can read. Contextual
+review judges it, and a mechanical gate would only count questions.

@@ -7,12 +7,6 @@ py-typekit is a zero-dependency, strictly typed Python 3.14 library of functiona
 For English writing, including replies, use clear, simple, and natural English that is easy for non-native speakers to
 understand. Follow [Content Quality](repo-governance/conventions/writing/content-quality.md).
 
-## Consumption
-
-Releases are annotated semver tags only; nothing is uploaded to PyPI. A consumer pins a tag as a uv Git dependency
-(`uv add git+https://github.com/wahidyankf/py-typekit --tag vX.Y.Z`), and `uv.lock` records its commit. The package
-ships `py.typed`. A released tag never moves, per [Release Cut](repo-governance/workflows/maintenance/release-cut.md).
-
 ## Library
 
 `src/typekit/` holds `result.py` (`Ok`, `Err`, `Result`, and the curried `map`, `map_err`, `flat_map`, `flat_map_err`,
@@ -81,6 +75,13 @@ branch and fast-forwards `main`.
 - Product documentation lives in `docs/`, one Diátaxis mode per page, per
   [Documentation Architecture](repo-governance/conventions/structure/documentation-architecture.md); the `doc-snippets`
   gate type-checks every documented `python` block.
+
+## User Steps
+
+Every agent, in any report, list, or question, hands the user only a step that needs the user's own access, presence, or
+a new decision. A step the user already decided or approved, or one the agent's own access and tools can carry out, the
+agent does and never lists as the user's; see
+[Last-Resort Questions](repo-governance/development/agents/last-resort-questions.md).
 
 ## Governance and Agents
 
