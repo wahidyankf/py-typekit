@@ -72,9 +72,6 @@ branch and fast-forwards `main`.
 - Before any rule edit, follow [Rules Propagation](repo-governance/workflows/quality/rules-propagation.md). A later
   catalog change is taken only through [Adopt Artifact](repo-governance/workflows/adoption/adopt-artifact.md).
 - Plans live under `plans/`, per the [Plans Convention](repo-governance/conventions/structure/plans.md).
-- Product documentation lives in `docs/`, one Diátaxis mode per page, per
-  [Documentation Architecture](repo-governance/conventions/structure/documentation-architecture.md); the `doc-snippets`
-  gate type-checks every documented `python` block.
 
 ## User Steps
 
@@ -82,6 +79,9 @@ Every agent, in any report, list, or question, hands the user only a step that n
 a new decision. A step the user already decided or approved, or one the agent's own access and tools can carry out, the
 agent does and never lists as the user's; see
 [Last-Resort Questions](repo-governance/development/agents/last-resort-questions.md).
+
+An agent never connects to, queries, or changes production data; it hands the human the query text to run manually, per
+[Production Data Access](repo-governance/conventions/security/production-data-access.md).
 
 ## Governance and Agents
 
