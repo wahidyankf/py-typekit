@@ -23,8 +23,8 @@ read real values; and what leaves the repository, which no later deletion recall
   or edits by any route
 - [Private-Key and Secret Access](private-key-and-secret-access.md) — agent reads of private keys anywhere, who runs key
   access, and session records
-- [Production Data Access](production-data-access.md) — agents never connect to production data; a human runs the query
-  they hand over
+- [Production Data Access](production-data-access.md) — an agent never directly accesses a production data store; a
+  human runs the query it hands over
 - [Public Outbound Safety](public-outbound-safety.md) — what must be screened before anything is published
 
 ## Directory Map

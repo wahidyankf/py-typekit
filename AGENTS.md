@@ -80,8 +80,8 @@ a new decision. A step the user already decided or approved, or one the agent's 
 agent does and never lists as the user's; see
 [Last-Resort Questions](repo-governance/development/agents/last-resort-questions.md).
 
-An agent never connects to, queries, or changes production data; it hands the human the query text to run manually, per
-[Production Data Access](repo-governance/conventions/security/production-data-access.md).
+An agent never connects to, queries, inspects, or changes a production data store directly; it hands the human query
+text to run manually, per [Production Data Access](repo-governance/conventions/security/production-data-access.md).
 
 ## Governance and Agents
 
