@@ -23,6 +23,8 @@ read real values; and what leaves the repository, which no later deletion recall
   or edits by any route
 - [Private-Key and Secret Access](private-key-and-secret-access.md) — agent reads of private keys anywhere, who runs key
   access, and session records
+- [Production Data Access](production-data-access.md) — an agent never directly accesses a production data store; a
+  human runs the query it hands over
 - [Public Outbound Safety](public-outbound-safety.md) — what must be screened before anything is published
 
 ## Directory Map
@@ -32,6 +34,7 @@ read real values; and what leaves the repository, which no later deletion recall
 - [Environment Variable Contract](environment-variable-contract.md)
 - [Agent Environment-File Access](agent-env-file-access.md)
 - [Private-Key and Secret Access](private-key-and-secret-access.md)
+- [Production Data Access](production-data-access.md)
 - [Public Outbound Safety](public-outbound-safety.md)
 - [Agent Environment-File Access Modules](agent-env-file-access/README.md) — enforcement layers and wrapper-pattern
   observations for the agent environment-file rule
