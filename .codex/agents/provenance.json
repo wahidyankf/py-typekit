@@ -183,6 +183,11 @@
       "digest": "873aa10877a5172d280cfc0bf77078b8f814ca0cb9f3d5e164fe9e01e6a2763a"
     },
     {
+      "id": "agent/plan-leg-executor",
+      "path": "agents/plan-leg-executor.md",
+      "digest": "ac48100b93f320e2841d8e99f186c2c87b0d9379d0645312873dcf0684957a0c"
+    },
+    {
       "id": "agent/plan-maker",
       "path": "agents/plan-maker.md",
       "digest": "80b389040d54797d17c614ed88efd9a20f18b289a6752aaaa037ff24ac3cbaa8"
