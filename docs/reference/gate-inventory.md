@@ -38,6 +38,8 @@ gate reason names, or `-` when the registry gives none.
 | `behaviour-coverage`     | pull-request             | `./rhino behaviour coverage validate`                  | C13  |
 | `agent-hippo-guard-test` | pull-request             | `bash scripts/agent-hippo-guard.test.sh`               | C21  |
 | `tracked-paths-tests`    | pull-request             | `bash scripts/check-tracked-paths.test.sh`             | C6   |
+| `local-adapters-tests`   | pull-request             | `bash scripts/generate-local-adapters.test.sh`         | C6   |
+| `pi-agent-policy-tests`  | pull-request             | `bash scripts/pi-agent-policy.test.sh`                 | C6   |
 | `e2e`                    | main                     | `uv run --locked pytest tests/e2e`                     | -    |
 
 The table shortens two commands. Their full text follows.
