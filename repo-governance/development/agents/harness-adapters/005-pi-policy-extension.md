@@ -8,11 +8,12 @@ when_to_use: >-
 
 # Pi Policy Extension
 
-A repository that supports Pi tracks one extension under `.pi/extensions/` that sends every model tool call to the same
-repository policy endpoint its other harness hooks use. It adds no second policy: protected paths and the resource
-boundary stay in the endpoint. These observations were made against Pi 1.4.0; verify them again before relying on a
-newer release. Here the extension is [`agent-policy.js`](../../../../.pi/extensions/agent-policy.js). This repository
-pins no HIPPO, so its endpoint asks for no admission; a checkout that pins one is held to it.
+A repository that supports Pi tracks one extension under `.pi/extensions/` that sends every model tool call to the
+repository policy endpoint, the same one any other tracked policy hook invokes. It adds no second policy: protected
+paths and the resource boundary stay in the endpoint. These observations were made against Pi 1.4.0; verify them again
+before relying on a newer release. Here the extension is
+[`agent-policy.js`](../../../../.pi/extensions/agent-policy.js). This repository pins no HIPPO, so its endpoint asks for
+no admission; a checkout that pins one is held to it.
 
 ## What It Refuses
 
