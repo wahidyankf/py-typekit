@@ -12,13 +12,25 @@ UNFORMATTED_PYTHON = "x=1\n"
 UNFORMATTED_JSON = '{"a":1}\n'
 
 
+def _real_node_directory() -> str:
+    """The directory of the node binary this checkout resolves.
+
+    A version manager's shim picks node per project and may have none outside one, so a PATH that leaves the checkout
+    names the real binary's directory instead of the shim's.
+    """
+
+    completed = subprocess.run(
+        ["node", "-p", "process.execPath"], cwd=REPO_ROOT, capture_output=True, text=True, check=True, timeout=600
+    )
+
+    return str(Path(completed.stdout.strip()).parent)
+
+
 def test_format_staged_formats_python_and_json_with_uv_and_locked_prettier_on_path(tmp_path: Path) -> None:
     """A job whose PATH holds uv and the locked node_modules/.bin, but no ruff, still formats Python and JSON."""
 
     uv = shutil.which("uv")
-    npx = shutil.which("npx")
     assert uv is not None, "uv must be installed to run the locked formatters"
-    assert npx is not None, "npx must be installed to run the locked prettier"
 
     uv_dir = tmp_path / "uv-bin"
     uv_dir.mkdir()
@@ -31,7 +43,7 @@ def test_format_staged_formats_python_and_json_with_uv_and_locked_prettier_on_pa
 
     environment = {key: value for key, value in os.environ.items() if key not in {"VIRTUAL_ENV", "PYTHONPATH"}}
     environment["PATH"] = os.pathsep.join(
-        [str(uv_dir), str(REPO_ROOT / "node_modules" / ".bin"), str(Path(npx).parent), "/usr/bin", "/bin"]
+        [str(uv_dir), str(REPO_ROOT / "node_modules" / ".bin"), _real_node_directory(), "/usr/bin", "/bin"]
     )
 
     completed = subprocess.run(
@@ -60,8 +72,6 @@ def test_format_staged_formats_json_with_the_locked_prettier_in_a_checkout_witho
     instead, cancel with no node_modules there, or fetch an unlocked version.
     """
 
-    node = shutil.which("node")
-    assert node is not None, "node must be installed to run the locked prettier"
     locked_bin = REPO_ROOT / "node_modules" / ".bin"
     assert (locked_bin / "prettier").exists(), "run npm ci so the locked prettier is installed"
 
@@ -69,7 +79,7 @@ def test_format_staged_formats_json_with_the_locked_prettier_in_a_checkout_witho
     json_file.write_text(UNFORMATTED_JSON, encoding="utf-8")
 
     environment = {key: value for key, value in os.environ.items() if key not in {"VIRTUAL_ENV", "PYTHONPATH"}}
-    environment["PATH"] = os.pathsep.join([str(locked_bin), str(Path(node).parent), "/usr/bin", "/bin"])
+    environment["PATH"] = os.pathsep.join([str(locked_bin), _real_node_directory(), "/usr/bin", "/bin"])
 
     completed = subprocess.run(
         ["bash", str(FORMAT_STAGED), str(json_file)],
@@ -108,9 +118,7 @@ def test_format_staged_writes_only_the_selected_file_inside_an_index_snapshot(tm
     """
 
     uv = shutil.which("uv")
-    npx = shutil.which("npx")
     assert uv is not None, "uv must be installed to run the locked formatters"
-    assert npx is not None, "npx must be installed to run the locked prettier"
 
     uv_dir = tmp_path / "uv-bin"
     uv_dir.mkdir()
@@ -133,7 +141,7 @@ def test_format_staged_writes_only_the_selected_file_inside_an_index_snapshot(tm
     before = _tree_digests(snapshot)
 
     environment = {key: value for key, value in os.environ.items() if key not in {"VIRTUAL_ENV", "PYTHONPATH"}}
-    environment["PATH"] = os.pathsep.join([str(uv_dir), str(Path(npx).parent), "/usr/bin", "/bin"])
+    environment["PATH"] = os.pathsep.join([str(uv_dir), _real_node_directory(), "/usr/bin", "/bin"])
 
     completed = subprocess.run(
         ["bash", "scripts/format-staged.sh", selected],

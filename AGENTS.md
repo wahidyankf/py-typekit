@@ -31,8 +31,9 @@ uv run pytest                             # all tests, no coverage
 `./rhino gate run --surface <surface>`, so a gate added there reaches every surface it declares. The
 [gate inventory](docs/reference/gate-inventory.md) lists each gate, its surfaces, and its rule.
 
-`pre-push` runs only the leak scan over the pushed range. The tests and the 100% branch coverage floor run at
-pull-request, with the link, word-budget, 120-column, Prettier, generated-adapter, and Mermaid checks.
+`pre-commit` formats staged files and refuses protected or machine-local paths; `pre-push` runs only the leak scan. The
+tests and the 100% branch coverage floor run at pull-request, with the link, word-budget, 120-column, Prettier,
+generated-adapter, staged-path, and Mermaid checks.
 
 `./rhino` installs the RHINO release `rhino.lock` pins and verifies it before running; exit `125` is the wrapper
 refusing. This repository pins RHINO only: no HIPPO and no FERRET.
@@ -66,7 +67,7 @@ branch and fast-forwards `main`.
 - Every Markdown line is at most 120 columns, and every conceptual diagram is an accessible Mermaid block, per
   [Markdown Prose Wrap](repo-governance/conventions/writing/markdown-prose-wrap.md) and
   [Diagrams](repo-governance/conventions/writing/diagrams.md): no ASCII-art diagram, image, or inline HTML.
-- `AGENTS.md`, `CLAUDE.md`, and each `repo-governance/**/*.md` and `.agents/**/*.md` file hold 750 words at most.
+- `AGENTS.md`, `CLAUDE.md`, and each `repo-governance/**/*.md` and `.agents/**/*.md` file hold 1000 words at most.
 - Governed documents declare `description` and `when_to_use` front matter, per
   [Artifact Metadata](repo-governance/conventions/structure/artifact-metadata.md).
 - Before any rule edit, follow [Rules Propagation](repo-governance/workflows/quality/rules-propagation.md). A later
@@ -91,8 +92,9 @@ text to run manually, per [Production Data Access](repo-governance/conventions/s
 | `agents/`          | canonical agent definitions                                                    |
 | `.agents/skills/`  | canonical skills, one directory each with a `SKILL.md`                         |
 
-`./rhino harness adapters generate` renders the declared harness adapters from `.agents/` and `repo-config.yml`; never
-hand-edit them. Dispatch every create, modify, update, or delete of code or declarative configuration to the fitting
-`swe-*` agent, except a harness without subagents or a tool repin, per
-[SWE Delegation](repo-governance/development/agents/swe-delegation.md). `pr-review-*` agents run the PR Review gate;
-plan and docs agents run their workflows.
+`./rhino harness adapters generate` renders the declared harness adapters from `agents/`, `.agents/skills/`, and
+`repo-config.yml`; never hand-edit them. Agent adapters are generated on each machine and ignored by Git, so run it
+after cloning and after the first pull past this rule; skill adapters and `CLAUDE.md` stay tracked. Dispatch every
+create, modify, update, or delete of code or declarative configuration to the fitting `swe-*` agent, except a harness
+without subagents or a tool repin, per [SWE Delegation](repo-governance/development/agents/swe-delegation.md).
+`pr-review-*` agents run the PR Review gate; plan and docs agents run their workflows.

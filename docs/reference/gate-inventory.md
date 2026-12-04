@@ -8,6 +8,7 @@ gate reason names, or `-` when the registry gives none.
 | Gate id                  | Surface                  | Command                                                | Rule |
 | ------------------------ | ------------------------ | ------------------------------------------------------ | ---- |
 | `format-staged`          | pre-commit, pull-request | `bash scripts/format-staged.sh <staged.paths>`         | -    |
+| `tracked-paths`          | pre-commit, pull-request | `bash scripts/check-tracked-paths.sh`                  | C6   |
 | `commit-message`         | commit-msg, pull-request | `bash scripts/check-commit-message.sh`                 | -    |
 | `public-safety`          | pull-request, main       | `bash scripts/public-safety/check.sh`                  | C6   |
 | `public-safety-message`  | pull-request             | `bash scripts/public-safety/check.sh`                  | C6   |
@@ -36,6 +37,7 @@ gate reason names, or `-` when the registry gives none.
 | `public-safety-tests`    | pull-request, main       | `bash scripts/public-safety/tests/run.sh`              | -    |
 | `behaviour-coverage`     | pull-request             | `./rhino behaviour coverage validate`                  | C13  |
 | `agent-hippo-guard-test` | pull-request             | `bash scripts/agent-hippo-guard.test.sh`               | C21  |
+| `tracked-paths-tests`    | pull-request             | `bash scripts/check-tracked-paths.test.sh`             | C6   |
 | `e2e`                    | main                     | `uv run --locked pytest tests/e2e`                     | -    |
 
 The table shortens two commands. Their full text follows.
@@ -52,11 +54,12 @@ exec bash .commandcode/hooks/git-fixture-isolation.test.sh
 
 ## Local surfaces
 
-The `wiring.local-surfaces` block in `repo-config.yml` names the three gates that the local hooks run. Each hook calls
+The `wiring.local-surfaces` block in `repo-config.yml` names the four gates that the local hooks run. Each hook calls
 `./rhino gate run` with its own surface:
 
-- `.husky/pre-commit` runs `./rhino gate run --surface pre-commit`, which runs `format-staged`: it formats the staged
-  files with `scripts/format-staged.sh`.
+- `.husky/pre-commit` runs `./rhino gate run --surface pre-commit`, which runs `format-staged`, formatting the staged
+  files with `scripts/format-staged.sh`, and `tracked-paths`, refusing a secret, machine-local, or generated adapter
+  path in the Git index.
 - `.husky/commit-msg` runs `./rhino gate run --surface commit-msg --message-file "$1"`, which runs `commit-message`:
   Commitlint checks the commit message.
 - `.husky/pre-push` runs `./rhino gate run --surface pre-push --push-updates-stdin`, which runs `public-safety-range`:
@@ -71,8 +74,8 @@ This table records each module of the test and gate contract for this repository
 | Module                      | Status  | Reason                                                                      |
 | --------------------------- | ------- | --------------------------------------------------------------------------- |
 | 001 Registry and Dispatch   | adopted | `repo-config.yml` is the one registry; hooks and CI run `./rhino gate run`. |
-| 002 Surface Placement       | adopted | One gate per local hook; C9 not applicable, a pull-request gate exists.     |
-| 003 Pull-Request Scope      | adopted | The Surface column names where each gate runs; three gates run locally.     |
+| 002 Surface Placement       | adopted | Formatter plus index guard before a commit; C9 not applicable.              |
+| 003 Pull-Request Scope      | adopted | The Surface column names where each gate runs; four gates run locally.      |
 | 004 Test Levels and Targets | adopted | npm scripts set test targets; ruff TID251 bans impure APIs in unit tests.   |
 | 005 Behaviour Corpus        | adopted | Corpus is `specs/behaviours/`; the behaviour coverage gate checks it.       |
 | 006 Coverage Floor          | adopted | `pyproject.toml` sets 100% branch coverage; the contract floor is 99%.      |
