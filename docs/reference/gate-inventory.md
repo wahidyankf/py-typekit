@@ -5,42 +5,44 @@ registry is the source of this table: where the two differ, `repo-config.yml` is
 a gate declares, in the order pre-commit, commit-msg, pre-push, pull-request, and main. `Rule` is the C-number that the
 gate reason names, or `-` when the registry gives none.
 
-| Gate id                  | Surface                  | Command                                                | Rule |
-| ------------------------ | ------------------------ | ------------------------------------------------------ | ---- |
-| `format-staged`          | pre-commit, pull-request | `bash scripts/format-staged.sh <staged.paths>`         | -    |
-| `tracked-paths`          | pre-commit, pull-request | `bash scripts/check-tracked-paths.sh`                  | C6   |
-| `commit-message`         | commit-msg, pull-request | `bash scripts/check-commit-message.sh`                 | -    |
-| `public-safety`          | pull-request, main       | `bash scripts/public-safety/check.sh`                  | C6   |
-| `public-safety-message`  | pull-request             | `bash scripts/public-safety/check.sh`                  | C6   |
-| `public-safety-range`    | pre-push, pull-request   | `bash scripts/public-safety/check.sh`                  | -    |
-| `markdown-format`        | pull-request, main       | `npx --no-install prettier --check .`                  | C6   |
-| `markdown-line-length`   | pull-request, main       | `bash scripts/check-markdown-line-length.sh`           | C6   |
-| `markdownlint`           | pull-request             | `npx --no-install markdownlint-cli2 "**/*.md"`         | C16  |
-| `ruff-format`            | pull-request, main       | `uv run --locked ruff format --check`                  | C6   |
-| `ruff-lint`              | pull-request, main       | `uv run --locked ruff check`                           | C6   |
-| `pyright`                | pull-request, main       | `uv run --locked pyright`                              | C6   |
-| `tests`                  | pull-request, main       | `uv run --locked coverage run -m pytest ...`           | C6   |
-| `coverage`               | pull-request, main       | `uv run --locked coverage report`                      | C6   |
-| `test-integration`       | pull-request             | `uv run --locked pytest tests/integration`             | C12  |
-| `doc-snippets`           | pull-request, main       | `uv run --locked python scripts/check-doc-snippets.py` | C6   |
-| `repo-config`            | pull-request, main       | `./rhino repo-config validate`                         | C6   |
-| `gate-registry`          | pull-request, main       | `./rhino gate validate`                                | C6   |
-| `artifact-metadata`      | pull-request, main       | `./rhino metadata validate`                            | C6   |
-| `word-budget`            | pull-request, main       | `./rhino governance word-budget validate`              | C6   |
-| `internal-links`         | pull-request, main       | `./rhino md internal-link validate`                    | C6   |
-| `mermaid`                | pull-request, main       | `./rhino md mermaid validate`                          | C6   |
-| `md-naming`              | pull-request, main       | `./rhino md naming validate`                           | C6   |
-| `directory-map`          | pull-request, main       | `./rhino governance directory-map validate`            | C6   |
-| `quality-gates`          | pull-request, main       | `./rhino governance quality-gates validate`            | C6   |
-| `harness-adapters`       | pull-request, main       | `bash -c ...`                                          | C6   |
-| `wheel-check`            | pull-request, main       | `bash scripts/check-wheel.sh`                          | -    |
-| `public-safety-tests`    | pull-request, main       | `bash scripts/public-safety/tests/run.sh`              | -    |
-| `behaviour-coverage`     | pull-request             | `./rhino behaviour coverage validate`                  | C13  |
-| `agent-hippo-guard-test` | pull-request             | `bash scripts/agent-hippo-guard.test.sh`               | C21  |
-| `tracked-paths-tests`    | pull-request             | `bash scripts/check-tracked-paths.test.sh`             | C6   |
-| `local-adapters-tests`   | pull-request             | `bash scripts/generate-local-adapters.test.sh`         | C6   |
-| `pi-agent-policy-tests`  | pull-request             | `bash scripts/pi-agent-policy.test.sh`                 | C6   |
-| `e2e`                    | main                     | `uv run --locked pytest tests/e2e`                     | -    |
+| Gate id                   | Surface                  | Command                                                | Rule |
+| ------------------------- | ------------------------ | ------------------------------------------------------ | ---- |
+| `format-staged`           | pre-commit, pull-request | `bash scripts/format-staged.sh <staged.paths>`         | -    |
+| `tracked-paths`           | pre-commit, pull-request | `bash scripts/check-tracked-paths.sh`                  | C6   |
+| `commit-message`          | commit-msg, pull-request | `bash scripts/check-commit-message.sh`                 | -    |
+| `public-safety`           | pull-request, main       | `bash scripts/public-safety/check.sh`                  | C6   |
+| `public-safety-message`   | pull-request             | `bash scripts/public-safety/check.sh`                  | C6   |
+| `public-safety-range`     | pre-push, pull-request   | `bash scripts/public-safety/check.sh`                  | -    |
+| `markdown-format`         | pull-request, main       | `npx --no-install prettier --check .`                  | C6   |
+| `markdown-line-length`    | pull-request, main       | `bash scripts/check-markdown-line-length.sh`           | C6   |
+| `markdownlint`            | pull-request             | `npx --no-install markdownlint-cli2 "**/*.md"`         | C16  |
+| `ruff-format`             | pull-request, main       | `uv run --locked ruff format --check`                  | C6   |
+| `ruff-lint`               | pull-request, main       | `uv run --locked ruff check`                           | C6   |
+| `pyright`                 | pull-request, main       | `uv run --locked pyright`                              | C6   |
+| `tests`                   | pull-request, main       | `uv run --locked coverage run -m pytest ...`           | C6   |
+| `coverage`                | pull-request, main       | `uv run --locked coverage report`                      | C6   |
+| `test-integration`        | pull-request             | `uv run --locked pytest tests/integration`             | C12  |
+| `doc-snippets`            | pull-request, main       | `uv run --locked python scripts/check-doc-snippets.py` | C6   |
+| `repo-config`             | pull-request, main       | `./rhino repo-config validate`                         | C6   |
+| `gate-registry`           | pull-request, main       | `./rhino gate validate`                                | C6   |
+| `artifact-metadata`       | pull-request, main       | `./rhino metadata validate`                            | C6   |
+| `word-budget`             | pull-request, main       | `./rhino governance word-budget validate`              | C6   |
+| `internal-links`          | pull-request, main       | `./rhino md internal-link validate`                    | C6   |
+| `mermaid`                 | pull-request, main       | `./rhino md mermaid validate`                          | C6   |
+| `md-naming`               | pull-request, main       | `./rhino md naming validate`                           | C6   |
+| `directory-map`           | pull-request, main       | `./rhino governance directory-map validate`            | C6   |
+| `quality-gates`           | pull-request, main       | `./rhino governance quality-gates validate`            | C6   |
+| `harness-adapters`        | pull-request, main       | `bash -c ...`                                          | C6   |
+| `wheel-check`             | pull-request, main       | `bash scripts/check-wheel.sh`                          | -    |
+| `public-safety-tests`     | pull-request, main       | `bash scripts/public-safety/tests/run.sh`              | -    |
+| `behaviour-coverage`      | pull-request             | `./rhino behaviour coverage validate`                  | C13  |
+| `agent-hippo-guard-test`  | pull-request             | `bash scripts/agent-hippo-guard.test.sh`               | C21  |
+| `tracked-paths-tests`     | pull-request             | `bash scripts/check-tracked-paths.test.sh`             | C6   |
+| `local-adapters-tests`    | pull-request             | `bash scripts/generate-local-adapters.test.sh`         | C6   |
+| `pi-agent-policy-tests`   | pull-request             | `bash scripts/pi-agent-policy.test.sh`                 | C6   |
+| `remote-dispatch-refusal` | pull-request             | `bash scripts/check-remote-dispatch-refusal.sh`        | C6   |
+| `remote-dispatch-tests`   | pull-request             | `bash scripts/check-remote-dispatch-refusal.test.sh`   | C6   |
+| `e2e`                     | main                     | `uv run --locked pytest tests/e2e`                     | -    |
 
 The table shortens two commands. Their full text follows.
 

@@ -74,6 +74,20 @@ branch and fast-forwards `main`.
   catalog change is taken only through [Adopt Artifact](repo-governance/workflows/adoption/adopt-artifact.md).
 - Plans live under `plans/`, per the [Plans Convention](repo-governance/conventions/structure/plans.md).
 
+## Machine-Local Files
+
+- When a task needs another repository, a notes folder, or another machine, run `./rhino context list` first and never
+  open or commit `agent-context.local.yml`, per
+  [Local Agent Context](repo-governance/conventions/structure/local-agent-context.md).
+- A person's models and efforts go in the ignored `repo-config.local.yml`, per
+  [Local Configuration](repo-governance/conventions/structure/local-configuration.md).
+- Remote compute goes only to machines that listing names, per
+  [Remote Dispatch](repo-governance/development/workflow/resource-aware-development/004-remote-dispatch.md).
+- Hooks generate agent adapters after a merge, a branch change, an install, and a session start; a rebase with local
+  commits skips the merge hook, per
+  [Adapter Generation Hooks](repo-governance/development/agents/harness-adapters/004-adapter-generation-hooks.md).
+- Start Pi at the repository root, or its [policy guard](.pi/README.md) does not load.
+
 ## User Steps
 
 Every agent, in any report, list, or question, hands the user only a step that needs the user's own access, presence, or

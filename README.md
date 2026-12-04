@@ -117,7 +117,16 @@ uv run pytest                             # all tests, no coverage
 ```
 
 `uv sync --locked` installs the Python dev dependencies, and `npm ci` installs the Markdown tooling and the git hooks;
-Node is repository tooling only and never part of the library. The hooks and the hosted checks run the same gate
+Node is repository tooling only and never part of the library.
+
+Coding-agent adapters are generated on your machine and ignored by Git. The install step, the git hooks, and several
+harnesses' session starts run `./rhino harness adapters generate --local`; run `./rhino harness adapters generate`
+yourself after cloning without `npm ci`, or when you see its warning. The first pull past the change that untracked them
+deletes the old copies, so generate again. A `git pull --rebase` with local commits runs no post-merge hook.
+
+Two ignored files customize one machine: copy [the model override example](repo-config.local.example.yml) to
+`repo-config.local.yml`, or [the agent context example](agent-context.local.example.yml) to `agent-context.local.yml`
+and check it with `./rhino context list`. Neither is ever committed. The hooks and the hosted checks run the same gate
 registry, `repo-config.yml`, and the [gate inventory](docs/reference/gate-inventory.md) lists each gate. Contribution
 rules, governance, and the agent setup are in [AGENTS.md](AGENTS.md). External contributions are currently closed while
 the engineering patterns stabilize. Forks remain welcome under the MIT license.
