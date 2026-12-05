@@ -15,6 +15,7 @@ when_to_use: >-
   `model:` and `effort:` pins are the `muse` profile's tier mapping rendered from the canonical `tier`, or this
   machine's local override, never authored content.
 - [`agent-policy.json`](agent-policy.json) declares protected and permitted paths for the repository-owned
-  [`agent-policy-hook.sh`](../scripts/agent-policy-hook.sh), and OpenCode through
-  [`.opencode/plugins/agent-policy.ts`](../.opencode/plugins/agent-policy.ts). Security and resource obligations remain
-  in governance.
+  [`agent-policy-hook.sh`](../scripts/agent-policy-hook.sh), which Claude Code calls directly, Muse calls through its
+  hook wrapper, and Pi calls through [`.pi/extensions/agent-policy.js`](../.pi/extensions/agent-policy.js). OpenCode
+  reaches it through [`.opencode/plugins/agent-policy.ts`](../.opencode/plugins/agent-policy.ts). Security and resource
+  obligations remain in governance.
