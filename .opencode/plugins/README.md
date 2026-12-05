@@ -5,12 +5,16 @@ when_to_use: Use when locating OpenCode native policy or adapter generation hook
 
 # OpenCode Plugins
 
-[`agent-policy.ts`](agent-policy.ts) handles native tool preflight for this physical checkout. It uses the
-[shared client](../../scripts/agent-policy-client.ts) and [repository endpoint](../../scripts/agent-policy-hook.sh).
-Protected-path data lives in [repository agent policy](../../.agents/agent-policy.json).
+[`agent-policy.ts`](agent-policy.ts) registers an `execute.before` tool hook with the OpenCode plugin host. Before each
+tool call, it asks the [shared client](../../scripts/agent-policy-client.ts) for a decision from the
+[repository endpoint](../../scripts/agent-policy-hook.sh). A deny, an unrecognised decision, or an unanswered endpoint
+refuses the call. Protected-path data lives in [repository agent policy](../../.agents/agent-policy.json).
 
 [`generate-adapters.ts`](generate-adapters.ts) runs [the generation script](../../scripts/generate-local-adapters.sh)
 when OpenCode loads this project and when it creates a session. A fixture proves what it runs; no live session has
 proven that OpenCode loads it.
 
 Serena registration is deferred in OpenCode. The global adapter routes ordinary operations to other repositories.
+
+[Its test](../../scripts/opencode-agent-policy.test.sh) runs in the `harness-adapters` gate against a fake host context.
+It does not prove that an installed OpenCode runs the hook in a session.
