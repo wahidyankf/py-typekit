@@ -60,7 +60,7 @@ jobs:
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: "20"
+          node-version: "24.22.3"
           cache: npm
 
       - run: npm ci
@@ -113,7 +113,7 @@ jobs:
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: "20"
+          node-version: "24.22.3"
           cache: npm
 
       - run: npm ci
@@ -166,7 +166,7 @@ jobs:
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: "20"
+          node-version: "24.22.3"
           cache: npm
 
       - run: npm ci
@@ -229,7 +229,7 @@ jobs:
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: "20"
+          node-version: "24.22.3"
           cache: npm
 
       - run: npm ci
@@ -287,7 +287,7 @@ jobs:
 
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: "20"
+          node-version: "24.22.3"
           cache: npm
 
       - run: npm ci
