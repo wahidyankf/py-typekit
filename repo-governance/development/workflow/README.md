@@ -66,8 +66,8 @@ standards sit alongside them.
   discipline, and recovery from a rate limit
 - [Repository Rename Propagation](repository-rename-propagation.md) — the sweep that retires an old repository name
   everywhere, and verifying each path with a write
-- [Resource-Aware Development](resource-aware-development.md) — one outer pinned admission guard per compute-bearing
-  command, its outcomes, workload classes, and parallelism
+- [Resource-Aware Development](resource-aware-development.md) — where a checkout pins one, one outer admission guard per
+  compute-bearing command, its outcomes, workload classes, and parallelism
 - [Sole-Writer Propagation](sole-writer-propagation.md) — the one writer per gate family, its eight shared rules, and
   the family file shape
 - [Task Runner Target Standards](task-runner-target-standards.md) — target prerequisites, caching only deterministic
