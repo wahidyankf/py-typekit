@@ -1,5 +1,6 @@
-// Pi's binding to the repository policy endpoint, which refuses protected paths and compute without a HIPPO boundary.
-// Every model tool call is checked; a call the endpoint cannot answer for is refused.
+// Pi's binding to the repository policy endpoint, which refuses protected paths, and refuses compute without a HIPPO
+// boundary only in a checkout that pins HIPPO; this one pins none. Every model tool call is checked; a call the endpoint
+// cannot answer for is refused. The extension itself also refuses undeclared arguments and grep with an including glob.
 import { spawn } from "node:child_process";
 import { homedir } from "node:os";
 import { join } from "node:path";

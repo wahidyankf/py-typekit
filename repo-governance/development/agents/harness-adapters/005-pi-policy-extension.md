@@ -17,8 +17,8 @@ no admission; a checkout that pins one is held to it.
 
 ## What It Refuses
 
-- Every call the endpoint refuses, such as a read of a secret or environment file, or compute without a resource
-  boundary.
+- Every call the endpoint refuses, such as a read of a secret or environment file, or, where a checkout pins HIPPO,
+  compute without a resource boundary.
 - Every call the endpoint cannot answer: missing, failing, or unreadable output refuses.
 - A built-in tool call that carries an argument the tool does not declare, so the policy judges the call Pi runs.
 - A `grep` with an including glob. `grep` runs only without one: no glob, an empty one, or one that starts with `!`.

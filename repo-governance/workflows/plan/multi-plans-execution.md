@@ -44,11 +44,12 @@ never a stop.
 6. **Write the schedule report** — nodes, edges, sets, overlaps and why; stop here under `schedule-only`.
 7. **Run the ready queue.** A node is ready when predecessors are complete, `[AI]`, and no in-flight node shares
    resources. Start worktree nodes only within caps and after proving from lease, branches, PRs no other run holds it;
-   one `in_progress` per worktree. Every compute node runs through one HIPPO guard; a deferred node queues and retries —
-   never bypassed, never abandoned. Longest chain first, ties by plan. A `[HUMAN]` node parks only its plan. Each node
-   runs in its plan's [Execution](plan-execution.md); per-plan rules win. A machine-bound node parks where the machine
-   lacks its access. After each completion, failure, handover, recompute the ready set, report progress. Mirror every
-   ledger line to the run Issue — claims, leases, overrides, quarantines, cleanup proofs.
+   one `in_progress` per worktree. Where the checkout pins a HIPPO guard, every compute node runs through one; a
+   deferred node queues and retries — never bypassed, never abandoned. Longest chain first, ties by plan. A `[HUMAN]`
+   node parks only its plan. Each node runs in its plan's [Execution](plan-execution.md); per-plan rules win. A
+   machine-bound node parks where the machine lacks its access. After each completion, failure, handover, recompute the
+   ready set, report progress. Mirror every ledger line to the run Issue — claims, leases, overrides, quarantines,
+   cleanup proofs.
 8. **Quarantine a failing plan.** A node failing after pursuit quarantines its plan and dependents; independents
    continue, no gate bypassed.
 9. **Close each plan** as Execution does, capture and cleanup proof included.
@@ -89,4 +90,4 @@ Run multi-plans-execution with plans "all-in-progress", max-active-worktrees 2.
 ## Adopter Decision: The Worktree Ceiling
 
 Record both cap defaults (`1`). One keeps load, capacity, spend predictable; higher finishes sooner with more conflict.
-Only the caller raises either. Beyond worktree locks, HIPPO admission alone bounds overlap.
+Only the caller raises either. Beyond worktree locks, HIPPO admission, where the checkout pins it, alone bounds overlap.

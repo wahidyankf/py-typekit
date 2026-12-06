@@ -16,6 +16,9 @@ This standard implements [Explicit Over Implicit](../../principles/explicit-over
 
 ## One Outer Guard
 
+This rule applies where a checkout pins a guard. This checkout pins none, so none of its commands takes one, and the
+rest of this standard binds only a checkout that adopts a guard.
+
 - Every local build, test, check, generator, service, or dependency install uses exactly one outer guard, except
   `prettier` and `markdownlint-cli2` runs in any mode over any files: bounded and restartable, they need no admission;
   all other compute stays guarded. See [allowed spellings](resource-aware-development/002-unadmitted-tool-runs.md).
@@ -83,8 +86,8 @@ hosted gate, and the guard's admission, classes, and tiers stay exactly as decla
 
 ## Enforcement
 
-Tests confirm one guard and declared class per compute entry other than those runs, required pinned capabilities, and no
-blind retry of a protocol mismatch or receipt-less shed.
+Where a checkout pins a guard, tests confirm one guard and declared class per compute entry other than those runs,
+required pinned capabilities, and no blind retry of a protocol mismatch or receipt-less shed.
 
 ## Modules
 
