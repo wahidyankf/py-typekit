@@ -30,6 +30,19 @@ WITH_REASON = """{
 """
 
 
+def _repo_node() -> str:
+    """The node binary the repository resolves from its own root, so the check runs under the pinned Node.
+
+    A version manager's shim picks node per project and may have none outside one, so the check runs from a temporary
+    directory by this absolute path instead of a bare name.
+    """
+
+    completed = subprocess.run(
+        ["node", "-p", "process.execPath"], cwd=REPO_ROOT, capture_output=True, text=True, check=True, timeout=600
+    )
+    return completed.stdout.strip()
+
+
 def _run_check(tmp_path: Path, oxlintrc: str) -> subprocess.CompletedProcess[str]:
     """Run the check over a temporary tracked tree whose only interesting file is .oxlintrc.json."""
 
@@ -41,7 +54,7 @@ def _run_check(tmp_path: Path, oxlintrc: str) -> subprocess.CompletedProcess[str
     subprocess.run(["git", "add", "-A"], cwd=tmp_path, check=True, capture_output=True, timeout=600)
 
     return subprocess.run(
-        ["node", "scripts/check-js-toolchain.mjs"],
+        [_repo_node(), "scripts/check-js-toolchain.mjs"],
         cwd=tmp_path,
         env=dict(os.environ),
         capture_output=True,
@@ -74,5 +87,54 @@ def test_an_options_object_with_a_reason_passes_rule_13(tmp_path: Path) -> None:
     """The same configured rule with a reason comment above it raises no rule 13 finding."""
 
     completed = _run_check(tmp_path, WITH_REASON)
+
+    assert "rule 13" not in completed.stderr, completed.stderr
+
+
+OBJECT_FORM_PLUGIN = """{
+  "jsPlugins": [
+    {
+      "name": "example",
+      "specifier": "example-plugin"
+    }
+  ],
+  "rules": {
+    // Relaxed for structural numbers only.
+    "eslint/no-magic-numbers": [
+      "error",
+      { "ignore": [-1, 0, 1] }
+    ]
+  }
+}
+"""
+
+ARRAY_OF_OBJECTS_OPTION = """{
+  "rules": {
+    // Relaxed for the generated fixtures only.
+    "eslint/no-magic-numbers": [
+      "error",
+      {
+        "patterns": [
+          { "group": "generated" }
+        ]
+      }
+    ]
+  }
+}
+"""
+
+
+def test_an_object_form_jsplugins_entry_is_not_a_rule(tmp_path: Path) -> None:
+    """A jsPlugins array of objects is plugin configuration, so it needs no rule 13 reason."""
+
+    completed = _run_check(tmp_path, OBJECT_FORM_PLUGIN)
+
+    assert "rule 13" not in completed.stderr, completed.stderr
+
+
+def test_a_rule_option_holding_an_array_of_objects_is_not_a_rule(tmp_path: Path) -> None:
+    """A nested option array inside a rule that has its reason raises no rule 13 finding."""
+
+    completed = _run_check(tmp_path, ARRAY_OF_OBJECTS_OPTION)
 
     assert "rule 13" not in completed.stderr, completed.stderr

@@ -46,20 +46,6 @@ const WORKFLOW = /^\.github\/workflows\/.+\.ya?ml$/u;
 const MAX_COLUMNS = 120;
 // The line above a reason comment: a second comment line there means the reason runs past one line.
 const REASON_GAP = 2;
-// A rule whose array value holds an options object is configured, so it needs the reason a disabled rule needs.
-const RULE_ARRAY = /^\s*"(?<rule>[^"]+)"\s*:\s*\[/u;
-// Keys whose arrays hold globs, plugins, or categories, not rule values.
-const NON_RULE_KEYS = new Set([
-  "$schema",
-  "categories",
-  "env",
-  "files",
-  "ignorePatterns",
-  "options",
-  "overrides",
-  "plugins",
-  "rules",
-]);
 
 /** @type {string[]} */
 const failures = [];
@@ -354,42 +340,169 @@ function checkReason(lines, index, where) {
   }
 }
 
+// The tokens of .oxlintrc.json read as JSON with comments: strings, punctuation, and literals. Whitespace and comments
+// are dropped. Each token keeps its one-based line.
+const JSONC_TOKEN =
+  /\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/|"(?:[^"\\\n]|\\.)*"|[{}[\]:,]|[^\s{}[\]:,"/]+|\//gu;
+const NEWLINE = /\n/gu;
+// The path of a rules object inside an override: overrides, the entry's index, rules.
+const RULES_IN_OVERRIDE_PATH_LENGTH = 3;
+
 /**
- * Whether the array that opens on the line at index holds an object before it closes. A one-line array is read on
- * that line; a multi-line array is read down to the line that closes it.
- * @param {readonly string[]} lines
- * @param {number} index
- * @returns {boolean}
+ * @param {string} text
+ * @returns {number}
  */
-function holdsOptions(lines, index) {
-  for (let at = index; at < lines.length; at += 1) {
-    const line = lines[at] ?? "";
-    const text = at === index ? line.slice(line.indexOf("[")) : line;
-    if (text.includes("{")) {
-      return true;
-    }
-    if (text.includes("]")) {
-      return false;
-    }
-  }
-  return false;
+function countNewlines(text) {
+  return (text.match(NEWLINE) ?? []).length;
 }
 
 /**
- * Whether the line at index opens a configured rule: a rule that is not off, and whose array value holds an options object.
- * @param {readonly string[]} lines
- * @param {number} index
+ * @param {string} text
+ * @returns {{text: string, line: number}[]}
+ */
+function tokenize(text) {
+  /** @type {{text: string, line: number}[]} */
+  const tokens = [];
+  let line = 1;
+  let position = 0;
+  for (const match of text.matchAll(JSONC_TOKEN)) {
+    const start = match.index;
+    const [chunk] = match;
+    line += countNewlines(text.slice(position, start));
+    position = start + chunk.length;
+    if (/^[\s/]/u.test(chunk)) {
+      line += countNewlines(chunk);
+      continue;
+    }
+    tokens.push({ line, text: chunk });
+  }
+  return tokens;
+}
+
+/**
+ * A container that is open while the document is read: an object or an array, with the path that names it. An object
+ * remembers its current key, and an array its current element index. A rule array remembers its candidate.
+ * @typedef {{
+ *   kind: "object" | "array",
+ *   path: (string | number)[],
+ *   index: number,
+ *   key: {name: string, line: number} | null,
+ *   candidate: {line: number, options: boolean} | null,
+ * }} Container
+ */
+
+/**
+ * Whether a container path names the "rules" object: the top-level one, or the one inside an "overrides" entry.
+ * @param {(string | number)[]} containerPath
  * @returns {boolean}
  */
-function opensConfiguredRule(lines, index) {
-  const line = lines[index] ?? "";
-  const rule = RULE_ARRAY.exec(line)?.groups?.rule;
+function isRulesPath(containerPath) {
+  if (containerPath.length === 1) {
+    return containerPath[0] === "rules";
+  }
   return (
-    rule !== undefined &&
-    !NON_RULE_KEYS.has(rule) &&
-    [...line.matchAll(OFF_RULE)].length === 0 &&
-    holdsOptions(lines, index)
+    containerPath.length === RULES_IN_OVERRIDE_PATH_LENGTH &&
+    containerPath[0] === "overrides" &&
+    typeof containerPath[1] === "number" &&
+    containerPath[2] === "rules"
   );
+}
+
+/**
+ * The path of a container that opens inside top, at its current key or element index.
+ * @param {Container | undefined} top
+ * @returns {(string | number)[]}
+ */
+function childPath(top) {
+  if (top === undefined) {
+    return [];
+  }
+  if (top.kind === "array") {
+    return [...top.path, top.index];
+  }
+  return [...top.path, top.key?.name ?? ""];
+}
+
+/**
+ * Opens the container a bracket starts. An object inside a rule's array is the options object, and an array under a
+ * "rules" key is a rule value that may hold one.
+ * @param {Container[]} stack
+ * @param {{line: number, options: boolean}[]} candidates
+ * @param {string} bracket
+ */
+function openContainer(stack, candidates, bracket) {
+  const top = stack.at(-1);
+  if (top?.kind === "array" && top.candidate !== null && bracket === "{") {
+    top.candidate.options = true;
+  }
+  let candidate = null;
+  if (
+    top?.kind === "object" &&
+    top.key !== null &&
+    bracket === "[" &&
+    isRulesPath(top.path)
+  ) {
+    candidate = { line: top.key.line, options: false };
+    candidates.push(candidate);
+  }
+  stack.push({
+    candidate,
+    index: 0,
+    key: null,
+    kind: bracket === "{" ? "object" : "array",
+    path: childPath(top),
+  });
+}
+
+/**
+ * The one-based lines of the rules whose array value holds an object. Only a key directly inside the "rules" object of
+ * the document, or of an "overrides" entry, is a rule. A jsPlugins entry or an option's array of objects is not.
+ * @param {string} text
+ * @returns {Set<number>}
+ */
+function configuredRuleLines(text) {
+  const tokens = tokenize(text);
+  /** @type {Container[]} */
+  const stack = [];
+  /** @type {{line: number, options: boolean}[]} */
+  const candidates = [];
+  for (const [at, token] of tokens.entries()) {
+    const top = stack.at(-1);
+    if (token.text === "{" || token.text === "[") {
+      openContainer(stack, candidates, token.text);
+    } else if (token.text === "}" || token.text === "]") {
+      stack.pop();
+    } else if (token.text === ",") {
+      if (top?.kind === "array") {
+        top.index += 1;
+      } else if (top !== undefined) {
+        top.key = null;
+      }
+    } else if (
+      top?.kind === "object" &&
+      token.text.startsWith('"') &&
+      tokens[at + 1]?.text === ":"
+    ) {
+      top.key = { line: token.line, name: token.text.slice(1, -1) };
+    }
+  }
+  return new Set(
+    candidates
+      .filter((candidate) => candidate.options)
+      .map((candidate) => candidate.line),
+  );
+}
+
+/**
+ * Each configured rule that is not off needs the reason a disabled rule needs, directly above it.
+ * @param {readonly string[]} lines
+ */
+function checkConfiguredRuleReasons(lines) {
+  for (const number of configuredRuleLines(lines.join("\n"))) {
+    if ([...(lines[number - 1] ?? "").matchAll(OFF_RULE)].length === 0) {
+      checkReason(lines, number - 1, `.oxlintrc.json:${number}`);
+    }
+  }
 }
 
 /**
@@ -401,6 +514,7 @@ function checkOxlintConfig(files) {
     return;
   }
   const lines = read(".oxlintrc.json").split("\n");
+  checkConfiguredRuleReasons(lines);
   const categories =
     /"categories":\s*\{(?<body>[^}]*)\}/u.exec(lines.join("\n"))?.groups
       ?.body ?? "";
@@ -419,9 +533,6 @@ function checkOxlintConfig(files) {
         "13",
         `.oxlintrc.json:${index + 1} opens a heading that is not one of the classes (a) to (f)`,
       );
-    }
-    if (opensConfiguredRule(lines, index)) {
-      checkReason(lines, index, `.oxlintrc.json:${index + 1}`);
     }
     if ([...line.matchAll(OFF_RULE)].length === 0) {
       continue;
