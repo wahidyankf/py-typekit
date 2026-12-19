@@ -1,21 +1,24 @@
 ---
-description: Indexes the repository-owned Pi extensions and states what Pi does not do for this repository
-when_to_use: Use when running Pi in this checkout, or when a Pi tool call is refused
+description: Indexes the repository-owned Pi extensions
+when_to_use: Use when locating the Pi session hooks for this checkout
 ---
 
 # Pi Binding
 
-- [`extensions/agent-policy.js`](extensions/agent-policy.js) sends every model tool call to the
-  [repository policy endpoint](../scripts/agent-policy-hook.sh) and refuses the call when the endpoint refuses or cannot
-  answer. It also refuses an argument that a Pi built-in tool does not declare, and `grep` with an including glob.
-- [`extensions/generate-adapters.js`](extensions/generate-adapters.js) runs
-  [the generation script](../scripts/generate-local-adapters.sh) when a session starts.
+Pi reads root `AGENTS.md` and `.agents/skills/` natively. Its agent adapters are generated into `.pi/agents/` on each
+machine and ignored by Git. Pi itself starts no agent from that directory: a subagent extension that the user installs
+reads it.
 
-The `pi` profile's agent adapters under `.pi/agents/` are generated on each machine and ignored by Git.
+Pi loads project extensions only from `.pi/extensions/` under the directory it was started in, and only in a project the
+user trusts. A session started in a subdirectory loads none of these.
 
-## Limits
+## Contents
 
-Pi loads project extensions only from `.pi/` under the directory it starts in, and only in a project you trust. Start it
-at the repository root: a session started elsewhere, or without trust, has no guard. Pi has no built-in subagents and no
-built-in web tool, so a generated adapter proves nothing about discovery, and agents that need the network are not
-rendered. These observations were made against Pi 1.4.0. No live session has proven that Pi loads these extensions.
+- [Policy binding](extensions/agent-policy.js) — Checks every model tool call against the
+  [repository endpoint](../scripts/agent-policy-hook.sh).
+- [Adapter generation](extensions/generate-adapters.js) — Generates this machine's agent adapters at session start.
+
+[Its test](../scripts/pi-agent-policy.test.sh) runs in the `hook-transport-tests` gate. It does not prove that an
+installed Pi loads the extension in a session.
+[Pi Policy Extension](../repo-governance/conventions/coding-harness-contract/003-pi-policy-extension.md) states what it
+refuses.
