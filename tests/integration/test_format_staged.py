@@ -1,4 +1,4 @@
-"""Integration check for scripts/format-staged.sh: the formatters run without a ruff or prettier on PATH."""
+"""Integration check for scripts/format-staged.sh: the formatters run without a ruff or oxfmt on PATH."""
 
 import hashlib
 import os
@@ -26,7 +26,7 @@ def _real_node_directory() -> str:
     return str(Path(completed.stdout.strip()).parent)
 
 
-def test_format_staged_formats_python_and_json_with_uv_and_locked_prettier_on_path(tmp_path: Path) -> None:
+def test_format_staged_formats_python_and_json_with_uv_and_locked_oxfmt_on_path(tmp_path: Path) -> None:
     """A job whose PATH holds uv and the locked node_modules/.bin, but no ruff, still formats Python and JSON."""
 
     uv = shutil.which("uv")
@@ -63,17 +63,17 @@ def test_format_staged_formats_python_and_json_with_uv_and_locked_prettier_on_pa
     assert json_file.read_text(encoding="utf-8") != UNFORMATTED_JSON
 
 
-def test_format_staged_formats_json_with_the_locked_prettier_in_a_checkout_without_node_modules(
+def test_format_staged_formats_json_with_the_locked_oxfmt_in_a_checkout_without_node_modules(
     tmp_path: Path,
 ) -> None:
-    """A replay checkout has no node_modules, so bare prettier must resolve from the launch root's node_modules/.bin.
+    """A replay checkout has no node_modules, so bare oxfmt must resolve from the launch root's node_modules/.bin.
 
-    RHINO prepends the launch root's node_modules/.bin to PATH for the mutator. npx would look in the working directory
-    instead, cancel with no node_modules there, or fetch an unlocked version.
+    RHINO prepends the launch root's node_modules/.bin to PATH for the mutator. A package runner would look in the
+    working directory instead, find no node_modules there, or fetch an unlocked version.
     """
 
     locked_bin = REPO_ROOT / "node_modules" / ".bin"
-    assert (locked_bin / "prettier").exists(), "run npm ci so the locked prettier is installed"
+    assert (locked_bin / "oxfmt").exists(), "run pnpm install so the locked oxfmt is installed"
 
     json_file = tmp_path / "settings.json"
     json_file.write_text(UNFORMATTED_JSON, encoding="utf-8")

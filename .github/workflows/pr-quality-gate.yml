@@ -6,12 +6,13 @@ name: PR Quality Gate
 #
 # Every job runs registry entries through the same pinned RHINO, and no job copies
 # a gate's command. Pull-request entries are split across four jobs. Each job names
-# its entries with --entry, and together they cover all 35 pull-request entries
+# its entries with --entry, and together they cover all 39 pull-request entries
 # exactly once:
 #
 #   unit-tests       tests, coverage
 #   commit-messages  public-safety-range, public-safety-message
-#   checks           commit-message, public-safety, markdown-format,
+#   checks           commit-message, public-safety, format-check, js-lint,
+#                    js-typecheck, js-audit, js-toolchain,
 #                    markdown-line-length, markdownlint, ruff-format, ruff-lint, pyright,
 #                    doc-snippets, repo-config, gate-registry, artifact-metadata,
 #                    word-budget, internal-links, mermaid, md-naming,
@@ -58,12 +59,12 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      # Node and pnpm come from .mise.toml, which pins one patch release, so a runner's image cannot move the tools.
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          node-version: "24.22.3"
-          cache: npm
+          version: 2026.12.6
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile --ignore-scripts
 
       # The interpreter and uv are pinned to the versions the dev dependencies were locked with.
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -111,12 +112,12 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      # Node and pnpm come from .mise.toml, which pins one patch release, so a runner's image cannot move the tools.
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          node-version: "24.22.3"
-          cache: npm
+          version: 2026.12.6
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile --ignore-scripts
 
       # The interpreter and uv are pinned to the versions the dev dependencies were locked with.
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -164,12 +165,12 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      # Node and pnpm come from .mise.toml, which pins one patch release, so a runner's image cannot move the tools.
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          node-version: "24.22.3"
-          cache: npm
+          version: 2026.12.6
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile --ignore-scripts
 
       # The interpreter and uv are pinned to the versions the dev dependencies were locked with.
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -202,7 +203,8 @@ jobs:
         run: |
           set -eu
           ./rhino gate run --surface pull-request \
-            --entry commit-message --entry public-safety --entry markdown-format \
+            --entry commit-message --entry public-safety --entry format-check \
+            --entry js-lint --entry js-typecheck --entry js-audit --entry js-toolchain \
             --entry markdown-line-length --entry markdownlint --entry ruff-format --entry ruff-lint \
             --entry pyright --entry doc-snippets --entry repo-config \
             --entry gate-registry --entry artifact-metadata --entry word-budget \
@@ -227,12 +229,12 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      # Node and pnpm come from .mise.toml, which pins one patch release, so a runner's image cannot move the tools.
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          node-version: "24.22.3"
-          cache: npm
+          version: 2026.12.6
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile --ignore-scripts
 
       # The interpreter and uv are pinned to the versions the dev dependencies were locked with.
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
@@ -285,12 +287,12 @@ jobs:
           ref: ${{ github.sha }}
           fetch-depth: 0
 
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+      # Node and pnpm come from .mise.toml, which pins one patch release, so a runner's image cannot move the tools.
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
-          node-version: "24.22.3"
-          cache: npm
+          version: 2026.12.6
 
-      - run: npm ci
+      - run: pnpm install --frozen-lockfile --ignore-scripts
 
       # The interpreter and uv are pinned to the versions the dev dependencies were locked with.
       - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
