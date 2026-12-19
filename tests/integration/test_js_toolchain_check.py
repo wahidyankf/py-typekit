@@ -5,6 +5,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CHECK_SCRIPT = REPO_ROOT / "scripts" / "check-js-toolchain.mjs"
 
@@ -138,3 +140,47 @@ def test_a_rule_option_holding_an_array_of_objects_is_not_a_rule(tmp_path: Path)
     completed = _run_check(tmp_path, ARRAY_OF_OBJECTS_OPTION)
 
     assert "rule 13" not in completed.stderr, completed.stderr
+
+
+OVERRIDE_WITHOUT_REASON = """{
+  "overrides": [
+    {
+      "files": ["**/*.ts"],
+      "rules": {
+        "eslint/no-magic-numbers": ["error", { "ignore": [-1, 0, 1] }]
+      }
+    }
+  ]
+}
+"""
+OVERRIDE_WITH_REASON = """{
+  "overrides": [
+    {
+      "files": ["**/*.ts"],
+      "rules": {
+        // Relaxed for the typed fixtures only.
+        "eslint/no-magic-numbers": ["error", { "ignore": [-1, 0, 1] }]
+      }
+    }
+  ]
+}
+"""
+
+
+@pytest.mark.parametrize(
+    ("oxlintrc", "has_reason"),
+    [(OVERRIDE_WITHOUT_REASON, False), (OVERRIDE_WITH_REASON, True)],
+    ids=["without-reason", "with-reason"],
+)
+def test_an_options_rule_under_an_overrides_entry_needs_a_reason(
+    tmp_path: Path, oxlintrc: str, has_reason: bool
+) -> None:
+    """A rule inside an overrides entry's rules is a rule, so its options need the reason a top-level rule needs."""
+
+    completed = _run_check(tmp_path, oxlintrc)
+
+    if has_reason:
+        assert "rule 13" not in completed.stderr, completed.stderr
+    else:
+        finding = f"rule 13: .oxlintrc.json:{_rule_line(oxlintrc)} has no one-line reason directly above it"
+        assert finding in completed.stderr, completed.stderr
