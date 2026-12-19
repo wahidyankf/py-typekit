@@ -18,6 +18,7 @@ for file in "$@"; do
 		# Reformatting them would make a generated adapter stale immediately.
 		continue
 		;;
+	pnpm-lock.yaml) ;; # pnpm writes this lockfile, and oxfmt ignores it by default.
 	*.md | *.json | *.yml | *.yaml | *.js | *.mjs | *.cjs | *.ts | *.tsx | *.jsx)
 		# oxfmt comes from the locked node_modules (pnpm install). RHINO puts the launch root's
 		# node_modules/.bin first on PATH, so the bare name resolves to that binary in any
