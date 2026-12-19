@@ -20,5 +20,3 @@ user trusts. A session started in a subdirectory loads none of these.
 
 [Its test](../scripts/pi-agent-policy.test.sh) runs in the `hook-transport-tests` gate. It does not prove that an
 installed Pi loads the extension in a session.
-[Pi Policy Extension](../repo-governance/conventions/coding-harness-contract/003-pi-policy-extension.md) states what it
-refuses.
