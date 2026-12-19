@@ -108,21 +108,22 @@ Every Python block in this README and in `docs/` is type-checked under strict Py
 The test levels and the pull-request gate each run with one command:
 
 ```text
-npm run test:quick                        # unit tests, with the coverage report
-npm run test:integration                  # integration tests
-npm run test:e2e                          # end-to-end tests
-npm run test:behaviour:coverage           # behaviour coverage
+pnpm run test:quick                       # unit tests, with the coverage report
+pnpm run test:integration                 # integration tests
+pnpm run test:e2e                         # end-to-end tests
+pnpm run test:behaviour:coverage          # behaviour coverage
 uv run pytest                             # all tests, no coverage
 ./rhino gate run --surface pull-request   # every gate the pull-request check runs
 ```
 
-`uv sync --locked` installs the Python dev dependencies, and `npm ci` installs the Markdown tooling and the git hooks;
-Node is repository tooling only and never part of the library.
+`uv sync --locked` installs the Python dev dependencies, and `pnpm install` installs the Markdown tooling and the git
+hooks; Node is repository tooling only and never part of the library.
 
 Coding-agent adapters are generated on your machine and ignored by Git. The install step, the git hooks, and several
 harnesses' session starts run `./rhino harness adapters generate --local`; run `./rhino harness adapters generate`
-yourself after cloning without `npm ci`, or when you see its warning. The first pull past the change that untracked them
-deletes the old copies, so generate again. A `git pull --rebase` with local commits runs no post-merge hook.
+yourself after cloning without `pnpm install`, or when you see its warning. The first pull past the change that
+untracked them deletes the old copies, so generate again. A `git pull --rebase` with local commits runs no post-merge
+hook.
 
 Two ignored files customize one machine: copy [the model override example](repo-config.local.example.yml) to
 `repo-config.local.yml`, or [the agent context example](agent-context.local.example.yml) to `agent-context.local.yml`
