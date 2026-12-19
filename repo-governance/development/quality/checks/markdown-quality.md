@@ -23,7 +23,7 @@ This standard implements [Automation Over Manual](../../../principles/automation
 **Tool** — **Owns** — **Illustrative example**
 
 - layout formatter — layout: wrapping, whitespace, list indentation, table alignment —
-  [Prettier](https://prettier.io/docs/)
+  [oxfmt](https://oxc.rs/docs/guide/usage/formatter.html)
 - structural linter — structure and syntax: headings, links, fences, list markers —
   [markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2)
 

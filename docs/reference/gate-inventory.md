@@ -13,9 +13,13 @@ gate reason names, or `-` when the registry gives none.
 | `public-safety`           | pull-request, main       | `bash scripts/public-safety/check.sh`                  | C6   |
 | `public-safety-message`   | pull-request             | `bash scripts/public-safety/check.sh`                  | C6   |
 | `public-safety-range`     | pre-push, pull-request   | `bash scripts/public-safety/check.sh`                  | -    |
-| `markdown-format`         | pull-request, main       | `npx --no-install prettier --check .`                  | C6   |
+| `format-check`            | pull-request, main       | `pnpm exec oxfmt --check .`                            | C6   |
+| `js-lint`                 | pull-request             | `pnpm exec oxlint ...`                                 | C6   |
+| `js-typecheck`            | pull-request             | `pnpm exec tsc -p tsconfig.json`                       | C6   |
+| `js-audit`                | pull-request             | `pnpm audit --audit-level=moderate`                    | C6   |
+| `js-toolchain`            | pull-request             | `node scripts/check-js-toolchain.mjs`                  | C6   |
 | `markdown-line-length`    | pull-request, main       | `bash scripts/check-markdown-line-length.sh`           | C6   |
-| `markdownlint`            | pull-request             | `npx --no-install markdownlint-cli2 "**/*.md"`         | C16  |
+| `markdownlint`            | pull-request             | `pnpm exec markdownlint-cli2 "**/*.md"`                | C16  |
 | `ruff-format`             | pull-request, main       | `uv run --locked ruff format --check`                  | C6   |
 | `ruff-lint`               | pull-request, main       | `uv run --locked ruff check`                           | C6   |
 | `pyright`                 | pull-request, main       | `uv run --locked pyright`                              | C6   |
@@ -44,9 +48,10 @@ gate reason names, or `-` when the registry gives none.
 | `remote-dispatch-tests`   | pull-request             | `bash scripts/check-remote-dispatch-refusal.test.sh`   | C6   |
 | `e2e`                     | main                     | `uv run --locked pytest tests/e2e`                     | -    |
 
-The table shortens two commands. Their full text follows.
+The table shortens three commands. Their full text follows.
 
 - `tests`: `uv run --locked coverage run -m pytest --ignore tests/e2e --ignore tests/integration`.
+- `js-lint`: `pnpm exec oxlint -c .oxlintrc.json --deny-warnings --type-aware .`.
 - `harness-adapters`: `bash -c` runs these steps in order, joined with `&&`, and stops at the first failure:
 
 ```text
@@ -80,7 +85,7 @@ This table records each module of the test and gate contract for this repository
 | 001 Registry and Dispatch   | adopted | `repo-config.yml` is the one registry; hooks and CI run `./rhino gate run`. |
 | 002 Surface Placement       | adopted | Formatter plus index guard before a commit; C9 not applicable.              |
 | 003 Pull-Request Scope      | adopted | The Surface column names where each gate runs; four gates run locally.      |
-| 004 Test Levels and Targets | adopted | npm scripts set test targets; ruff TID251 bans impure APIs in unit tests.   |
+| 004 Test Levels and Targets | adopted | scripts set test targets; ruff TID251 bans impure APIs in unit tests.       |
 | 005 Behaviour Corpus        | adopted | Corpus is `specs/behaviours/`; the behaviour coverage gate checks it.       |
 | 006 Coverage Floor          | adopted | `pyproject.toml` sets 100% branch coverage; the contract floor is 99%.      |
 | 007 Conformance Record      | adopted | `repo-governance/` holds the copied text; this table is the record.         |

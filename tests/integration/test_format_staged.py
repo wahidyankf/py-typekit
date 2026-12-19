@@ -1,10 +1,12 @@
-"""Integration check for scripts/format-staged.sh: the formatters run without a ruff or prettier on PATH."""
+"""Integration check for scripts/format-staged.sh: the formatters run without a ruff or oxfmt on PATH."""
 
 import hashlib
 import os
 import shutil
 import subprocess
 from pathlib import Path
+
+import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FORMAT_STAGED = REPO_ROOT / "scripts" / "format-staged.sh"
@@ -26,7 +28,7 @@ def _real_node_directory() -> str:
     return str(Path(completed.stdout.strip()).parent)
 
 
-def test_format_staged_formats_python_and_json_with_uv_and_locked_prettier_on_path(tmp_path: Path) -> None:
+def test_format_staged_formats_python_and_json_with_uv_and_locked_oxfmt_on_path(tmp_path: Path) -> None:
     """A job whose PATH holds uv and the locked node_modules/.bin, but no ruff, still formats Python and JSON."""
 
     uv = shutil.which("uv")
@@ -63,17 +65,17 @@ def test_format_staged_formats_python_and_json_with_uv_and_locked_prettier_on_pa
     assert json_file.read_text(encoding="utf-8") != UNFORMATTED_JSON
 
 
-def test_format_staged_formats_json_with_the_locked_prettier_in_a_checkout_without_node_modules(
+def test_format_staged_formats_json_with_the_locked_oxfmt_in_a_checkout_without_node_modules(
     tmp_path: Path,
 ) -> None:
-    """A replay checkout has no node_modules, so bare prettier must resolve from the launch root's node_modules/.bin.
+    """A replay checkout has no node_modules, so bare oxfmt must resolve from the launch root's node_modules/.bin.
 
-    RHINO prepends the launch root's node_modules/.bin to PATH for the mutator. npx would look in the working directory
-    instead, cancel with no node_modules there, or fetch an unlocked version.
+    RHINO prepends the launch root's node_modules/.bin to PATH for the mutator. A package runner would look in the
+    working directory instead, find no node_modules there, or fetch an unlocked version.
     """
 
     locked_bin = REPO_ROOT / "node_modules" / ".bin"
-    assert (locked_bin / "prettier").exists(), "run npm ci so the locked prettier is installed"
+    assert (locked_bin / "oxfmt").exists(), "run pnpm install so the locked oxfmt is installed"
 
     json_file = tmp_path / "settings.json"
     json_file.write_text(UNFORMATTED_JSON, encoding="utf-8")
@@ -162,3 +164,60 @@ def test_format_staged_writes_only_the_selected_file_inside_an_index_snapshot(tm
     assert not unexpected, f"paths outside the selected file changed or appeared: {unexpected[:20]}"
     assert changed == {selected}, f"the selected file did not change: {sorted(changed)}"
     assert (snapshot / selected).read_text(encoding="utf-8") == "x = 1\n"
+
+
+IGNORED_PATHS = ("CHANGELOG.md", ".claude/skills/demo/SKILL.md")
+UNFORMATTED_MARKDOWN = "# Title\n\n\n* item\n"
+BROKEN_TYPESCRIPT = "const value = {a: 1,\n"
+
+
+def _run_format_staged_with_locked_oxfmt(tmp_path: Path, relative_paths: list[str]) -> subprocess.CompletedProcess[str]:
+    """Run format-staged in a checkout with the repository's .oxfmtrc.json and the locked oxfmt on PATH."""
+
+    locked_bin = REPO_ROOT / "node_modules" / ".bin"
+    assert (locked_bin / "oxfmt").exists(), "run pnpm install so the locked oxfmt is installed"
+    shutil.copy2(REPO_ROOT / ".oxfmtrc.json", tmp_path / ".oxfmtrc.json")
+    (tmp_path / "scripts").mkdir()
+    shutil.copy2(FORMAT_STAGED, tmp_path / "scripts" / "format-staged.sh")
+
+    environment = {key: value for key, value in os.environ.items() if key not in {"VIRTUAL_ENV", "PYTHONPATH"}}
+    environment["PATH"] = os.pathsep.join([str(locked_bin), _real_node_directory(), "/usr/bin", "/bin"])
+
+    return subprocess.run(
+        ["bash", "scripts/format-staged.sh", *relative_paths],
+        cwd=tmp_path,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=600,
+    )
+
+
+@pytest.mark.parametrize("relative", IGNORED_PATHS)
+def test_format_staged_skips_a_path_the_oxfmt_config_ignores(tmp_path: Path, relative: str) -> None:
+    """oxfmt exits 2 when every path it is given is ignored, so a staged path it ignores must still pass the hook."""
+
+    target = tmp_path / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(UNFORMATTED_MARKDOWN, encoding="utf-8")
+
+    completed = _run_format_staged_with_locked_oxfmt(tmp_path, [relative])
+
+    assert completed.returncode == 0, (
+        f"format-staged exited {completed.returncode}:\n{completed.stdout}{completed.stderr}"
+    )
+    assert target.read_text(encoding="utf-8") == UNFORMATTED_MARKDOWN
+
+
+@pytest.mark.parametrize("relative_paths", [["broken.ts"], ["CHANGELOG.md", "broken.ts"]])
+def test_format_staged_still_fails_on_a_formatter_error(tmp_path: Path, relative_paths: list[str]) -> None:
+    """Skipping ignored paths must not hide a real formatter failure, alone or in the same run."""
+
+    (tmp_path / "CHANGELOG.md").write_text(UNFORMATTED_MARKDOWN, encoding="utf-8")
+    (tmp_path / "broken.ts").write_text(BROKEN_TYPESCRIPT, encoding="utf-8")
+
+    completed = _run_format_staged_with_locked_oxfmt(tmp_path, relative_paths)
+
+    assert completed.returncode != 0, f"a formatter error was hidden:\n{completed.stdout}{completed.stderr}"
+    assert "broken.ts" in completed.stdout + completed.stderr

@@ -18,12 +18,16 @@ for file in "$@"; do
 		# Reformatting them would make a generated adapter stale immediately.
 		continue
 		;;
-	*.md | *.json | *.yml | *.yaml)
-		# prettier comes from the locked node_modules (npm ci). RHINO puts the launch root's
+	pnpm-lock.yaml) ;; # pnpm writes this lockfile, and oxfmt ignores it by default.
+	*.md | *.json | *.yml | *.yaml | *.js | *.mjs | *.cjs | *.ts | *.tsx | *.jsx)
+		# oxfmt comes from the locked node_modules (pnpm install). RHINO puts the launch root's
 		# node_modules/.bin first on PATH, so the bare name resolves to that binary in any
-		# checkout, including a replay checkout with no node_modules. npx is not used: it
-		# resolves from the working directory and can fetch an unlocked version.
-		prettier --write "$file"
+		# checkout, including a replay checkout with no node_modules. A package runner is not used:
+		# it resolves from the working directory and can fetch an unlocked version.
+		# --no-error-on-unmatched-pattern: oxfmt 0.82.0 exits 2 when every path it is given is excluded by its ignore
+		# rules, such as CHANGELOG.md or a SKILL.md under .claude/skills/. Those files are not formatted, which is the
+		# intent. Any other formatter error, such as a parse failure, still exits non-zero.
+		oxfmt --no-error-on-unmatched-pattern --write "$file"
 		;;
 	# ruff comes from the locked uv environment (uv.lock).
 	*.py) uv run --locked ruff format --no-cache "$file" ;;

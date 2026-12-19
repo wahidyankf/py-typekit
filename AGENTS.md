@@ -18,10 +18,12 @@ overloads in `pipeline.pyi`). `__all__` lists exactly ten names; consumers reach
 ## Gates
 
 ```text
-npm run test:quick                        # unit tests, with the coverage report
-npm run test:integration                  # integration tests
-npm run test:e2e                          # end-to-end tests
-npm run test:behaviour:coverage           # behaviour coverage
+pnpm run test:quick                        # unit tests, with the coverage report
+pnpm run test:integration                  # integration tests
+pnpm run test:e2e                          # end-to-end tests
+pnpm run test:behaviour:coverage           # behaviour coverage
+pnpm run lint                             # oxlint, strict, type-aware
+pnpm run format:check                     # oxfmt, check only
 uv run pytest                             # all tests, no coverage
 ./rhino gate run --surface pull-request   # every gate the pull-request check runs
 ```
@@ -32,8 +34,8 @@ uv run pytest                             # all tests, no coverage
 [gate inventory](docs/reference/gate-inventory.md) lists each gate, its surfaces, and its rule.
 
 `pre-commit` formats staged files and refuses protected or machine-local paths; `pre-push` runs only the leak scan. The
-tests and the 100% branch coverage floor run at pull-request, with the link, word-budget, 120-column, Prettier,
-generated-adapter, staged-path, and Mermaid checks.
+tests and the 100% branch coverage floor run at pull-request, with the link, word-budget, 120-column, oxfmt, oxlint,
+TypeScript, dependency-audit, JavaScript-toolchain, generated-adapter, staged-path, and Mermaid checks.
 
 `./rhino` installs the RHINO release `rhino.lock` pins and verifies it before running; exit `125` is the wrapper
 refusing. This repository pins RHINO only: no HIPPO and no FERRET.
@@ -48,9 +50,10 @@ coverage exclusion. Pyright runs in strict mode. The
 
 ## Tooling
 
-uv provisions Python and the dev dependencies: pytest, coverage, pyright, and ruff. Node carries repository tooling only
-— Prettier, markdownlint-cli2, and husky, as `devDependencies` of a private `package.json` — and is never part of the
-library, its wheel, or its Python dependencies. `npm ci` installs it and the hooks.
+uv provisions Python and the dev dependencies: pytest, coverage, pyright, and ruff. mise pins Node, and pnpm installs
+repository tooling only — oxfmt, oxlint, TypeScript, markdownlint-cli2, and husky, as `devDependencies` of a private
+`package.json` — and is never part of the library, its wheel, or its Python dependencies. `pnpm install` installs it and
+the hooks.
 
 ## Delivery
 
