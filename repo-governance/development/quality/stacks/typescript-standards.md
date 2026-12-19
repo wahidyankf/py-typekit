@@ -78,16 +78,15 @@ unit test, never integration evidence. Coverage meets the floor in
 
 ## Illustrative Example
 
-`typescript-eslint`'s type-checked configuration enforces `no-explicit-any`, the `no-unsafe-*` rules,
-`no-non-null-assertion`, and `no-floating-promises`; Prettier formats, with `eslint-config-prettier` disabling
-overlapping rules; `tsc --noEmit` type-checks.
+`oxlint`'s type-aware rules, run with `oxlint-tsgolint`, enforce `no-explicit-any`, the `no-unsafe-*` rules,
+`no-non-null-assertion`, and `no-floating-promises`; oxfmt formats; `tsc --noEmit` type-checks.
 
 ## Hermetic Unit Tests
 
 A lint override whose files glob matches only unit-test files bans what reaches outside the process:
 `no-restricted-imports` for modules such as `node:fs`, `node:child_process`, `node:net`, and `node:http`, and
 `no-restricted-globals` for `fetch` and `process`, with `no-restricted-properties` for `Date.now` and `Math.random`.
-Biome's `noRestrictedImports` and `noRestrictedGlobals` serve the same purpose.
+Other linters' restricted-import and restricted-global rules serve the same purpose.
 
 ## Enforcement
 
