@@ -6,6 +6,8 @@ import shutil
 import subprocess
 from pathlib import Path
 
+import pytest
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 FORMAT_STAGED = REPO_ROOT / "scripts" / "format-staged.sh"
 UNFORMATTED_PYTHON = "x=1\n"
@@ -162,3 +164,60 @@ def test_format_staged_writes_only_the_selected_file_inside_an_index_snapshot(tm
     assert not unexpected, f"paths outside the selected file changed or appeared: {unexpected[:20]}"
     assert changed == {selected}, f"the selected file did not change: {sorted(changed)}"
     assert (snapshot / selected).read_text(encoding="utf-8") == "x = 1\n"
+
+
+IGNORED_PATHS = ("CHANGELOG.md", ".claude/skills/demo/SKILL.md")
+UNFORMATTED_MARKDOWN = "# Title\n\n\n* item\n"
+BROKEN_TYPESCRIPT = "const value = {a: 1,\n"
+
+
+def _run_format_staged_with_locked_oxfmt(tmp_path: Path, relative_paths: list[str]) -> subprocess.CompletedProcess[str]:
+    """Run format-staged in a checkout with the repository's .oxfmtrc.json and the locked oxfmt on PATH."""
+
+    locked_bin = REPO_ROOT / "node_modules" / ".bin"
+    assert (locked_bin / "oxfmt").exists(), "run pnpm install so the locked oxfmt is installed"
+    shutil.copy2(REPO_ROOT / ".oxfmtrc.json", tmp_path / ".oxfmtrc.json")
+    (tmp_path / "scripts").mkdir()
+    shutil.copy2(FORMAT_STAGED, tmp_path / "scripts" / "format-staged.sh")
+
+    environment = {key: value for key, value in os.environ.items() if key not in {"VIRTUAL_ENV", "PYTHONPATH"}}
+    environment["PATH"] = os.pathsep.join([str(locked_bin), _real_node_directory(), "/usr/bin", "/bin"])
+
+    return subprocess.run(
+        ["bash", "scripts/format-staged.sh", *relative_paths],
+        cwd=tmp_path,
+        env=environment,
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=600,
+    )
+
+
+@pytest.mark.parametrize("relative", IGNORED_PATHS)
+def test_format_staged_skips_a_path_the_oxfmt_config_ignores(tmp_path: Path, relative: str) -> None:
+    """oxfmt exits 2 when every path it is given is ignored, so a staged path it ignores must still pass the hook."""
+
+    target = tmp_path / relative
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(UNFORMATTED_MARKDOWN, encoding="utf-8")
+
+    completed = _run_format_staged_with_locked_oxfmt(tmp_path, [relative])
+
+    assert completed.returncode == 0, (
+        f"format-staged exited {completed.returncode}:\n{completed.stdout}{completed.stderr}"
+    )
+    assert target.read_text(encoding="utf-8") == UNFORMATTED_MARKDOWN
+
+
+@pytest.mark.parametrize("relative_paths", [["broken.ts"], ["CHANGELOG.md", "broken.ts"]])
+def test_format_staged_still_fails_on_a_formatter_error(tmp_path: Path, relative_paths: list[str]) -> None:
+    """Skipping ignored paths must not hide a real formatter failure, alone or in the same run."""
+
+    (tmp_path / "CHANGELOG.md").write_text(UNFORMATTED_MARKDOWN, encoding="utf-8")
+    (tmp_path / "broken.ts").write_text(BROKEN_TYPESCRIPT, encoding="utf-8")
+
+    completed = _run_format_staged_with_locked_oxfmt(tmp_path, relative_paths)
+
+    assert completed.returncode != 0, f"a formatter error was hidden:\n{completed.stdout}{completed.stderr}"
+    assert "broken.ts" in completed.stdout + completed.stderr

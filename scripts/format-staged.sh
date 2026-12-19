@@ -24,7 +24,10 @@ for file in "$@"; do
 		# node_modules/.bin first on PATH, so the bare name resolves to that binary in any
 		# checkout, including a replay checkout with no node_modules. A package runner is not used:
 		# it resolves from the working directory and can fetch an unlocked version.
-		oxfmt --write "$file"
+		# --no-error-on-unmatched-pattern: oxfmt 0.82.0 exits 2 when every path it is given is excluded by its ignore
+		# rules, such as CHANGELOG.md or a SKILL.md under .claude/skills/. Those files are not formatted, which is the
+		# intent. Any other formatter error, such as a parse failure, still exits non-zero.
+		oxfmt --no-error-on-unmatched-pattern --write "$file"
 		;;
 	# ruff comes from the locked uv environment (uv.lock).
 	*.py) uv run --locked ruff format --no-cache "$file" ;;
