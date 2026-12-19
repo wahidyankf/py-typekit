@@ -4,6 +4,8 @@
   "description": "Contributor tooling only. The shipped artifact is the typekit Python package; nothing here is published.",
   "scripts": {
     "prepare": "husky && bash scripts/generate-local-adapters.sh",
+    "format:check": "oxfmt --check .",
+    "lint": "oxlint -c .oxlintrc.json --deny-warnings --type-aware .",
     "test:quick": "uv run --locked coverage run -m pytest --ignore=tests/e2e --ignore=tests/integration && uv run --locked coverage report",
     "test:integration": "uv run --locked pytest tests/integration",
     "test:e2e": "uv run --locked pytest tests/e2e",
@@ -12,8 +14,25 @@
   "devDependencies": {
     "@commitlint/cli": "^21.2.4",
     "@commitlint/config-conventional": "^21.2.4",
+    "@types/node": "24.19.2",
     "husky": "^9.0.0",
     "markdownlint-cli2": "^0.23.3",
-    "prettier": "^3.0.0"
-  }
+    "oxfmt": "0.82.0",
+    "oxlint": "1.97.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "typescript": "7.0.2"
+  },
+  "commitlint": {
+    "extends": [
+      "@commitlint/config-conventional"
+    ],
+    "rules": {
+      "body-max-line-length": [
+        2,
+        "always",
+        100
+      ]
+    }
+  },
+  "packageManager": "pnpm@12.29.0"
 }
