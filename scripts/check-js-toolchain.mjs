@@ -46,6 +46,20 @@ const WORKFLOW = /^\.github\/workflows\/.+\.ya?ml$/u;
 const MAX_COLUMNS = 120;
 // The line above a reason comment: a second comment line there means the reason runs past one line.
 const REASON_GAP = 2;
+// A rule whose array value holds an options object is configured, so it needs the reason a disabled rule needs.
+const RULE_ARRAY = /^\s*"(?<rule>[^"]+)"\s*:\s*\[/u;
+// Keys whose arrays hold globs, plugins, or categories, not rule values.
+const NON_RULE_KEYS = new Set([
+  "$schema",
+  "categories",
+  "env",
+  "files",
+  "ignorePatterns",
+  "options",
+  "overrides",
+  "plugins",
+  "rules",
+]);
 
 /** @type {string[]} */
 const failures = [];
@@ -341,6 +355,44 @@ function checkReason(lines, index, where) {
 }
 
 /**
+ * Whether the array that opens on the line at index holds an object before it closes. A one-line array is read on
+ * that line; a multi-line array is read down to the line that closes it.
+ * @param {readonly string[]} lines
+ * @param {number} index
+ * @returns {boolean}
+ */
+function holdsOptions(lines, index) {
+  for (let at = index; at < lines.length; at += 1) {
+    const line = lines[at] ?? "";
+    const text = at === index ? line.slice(line.indexOf("[")) : line;
+    if (text.includes("{")) {
+      return true;
+    }
+    if (text.includes("]")) {
+      return false;
+    }
+  }
+  return false;
+}
+
+/**
+ * Whether the line at index opens a configured rule: a rule that is not off, and whose array value holds an options object.
+ * @param {readonly string[]} lines
+ * @param {number} index
+ * @returns {boolean}
+ */
+function opensConfiguredRule(lines, index) {
+  const line = lines[index] ?? "";
+  const rule = RULE_ARRAY.exec(line)?.groups?.rule;
+  return (
+    rule !== undefined &&
+    !NON_RULE_KEYS.has(rule) &&
+    [...line.matchAll(OFF_RULE)].length === 0 &&
+    holdsOptions(lines, index)
+  );
+}
+
+/**
  * @param {readonly string[]} files
  */
 function checkOxlintConfig(files) {
@@ -367,6 +419,9 @@ function checkOxlintConfig(files) {
         "13",
         `.oxlintrc.json:${index + 1} opens a heading that is not one of the classes (a) to (f)`,
       );
+    }
+    if (opensConfiguredRule(lines, index)) {
+      checkReason(lines, index, `.oxlintrc.json:${index + 1}`);
     }
     if ([...line.matchAll(OFF_RULE)].length === 0) {
       continue;
