@@ -94,10 +94,12 @@
     "func-style": "off",
     // Where a variable takes its initializer is a contested style choice; oxlint has no autofix for it.
     "init-declarations": "off",
+    // Relaxed for structural numbers: -1, 0, and 1 and array indexes name a position, not a magic value.
     "eslint/no-magic-numbers": [
       "error",
       { "ignore": [-1, 0, 1], "ignoreArrayIndexes": true }
     ],
+    // Callbacks, typed function values, and functions returning functions take their types from context.
     "typescript/explicit-function-return-type": [
       "error",
       {
@@ -106,6 +108,7 @@
         "allowHigherOrderFunctions": true
       }
     ],
+    // Type assertions are banned outright, so the rule takes its strictest option, "never", rather than a relaxation.
     "typescript/consistent-type-assertions": [
       "error",
       { "assertionStyle": "never" }
