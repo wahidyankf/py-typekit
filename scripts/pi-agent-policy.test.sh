@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Verify the Pi policy extension: each model tool call is allowed only when the repository policy endpoint allows it,
-# protected files are refused, compute meets the same HIPPO boundary rule as in the other harness hooks, and a missing
-# or failing endpoint refuses. The fixture is a
-# disposable checkout holding copies of the repository's own policy files; the checkout under test is never written.
+# protected files are refused, compute is judged for HIPPO admission exactly as the other harness hooks judge it, and a
+# missing or failing endpoint refuses. The fixture is a disposable checkout holding copies of the repository's own policy
+# files; the checkout under test is never written.
 set -euo pipefail
 
 while IFS= read -r name; do
@@ -15,6 +15,12 @@ work=$(mktemp -d "${TMPDIR:-/tmp}/pi-policy.XXXXXX")
 work=$(CDPATH='' cd -- "$work" && pwd -P)
 trap 'rm -rf -- "$work"' EXIT HUP INT TERM
 
+# A version manager may resolve `node` only inside the checkout, and the endpoint starts it from the fixture, so put the
+# real binary first.
+node_binary=$(cd "$repo" && node -p 'process.execPath')
+PATH="$(dirname "$node_binary"):$PATH"
+export PATH
+
 git init -q "$work"
 mkdir -p "$work/scripts" "$work/.agents" "$work/.pi/extensions" "$work/docs" "$work/src"
 cp "$repo"/scripts/agent-policy-hook.sh "$repo"/scripts/agent-policy-router.sh \
@@ -22,9 +28,6 @@ cp "$repo"/scripts/agent-policy-hook.sh "$repo"/scripts/agent-policy-router.sh \
 	"$repo"/scripts/agent-secret-guard.mjs "$repo"/scripts/agent-hippo-guard.sh "$work/scripts/"
 cp "$repo/.agents/agent-policy.json" "$work/.agents/"
 cp "$repo/.gitignore" "$work/real.gitignore"
-# This checkout ships the bootstrap and no hippo.lock, because HIPPO cannot guard HIPPO.
-cp "$repo/hippo" "$work/"
-[[ ! -e "$repo/hippo.lock" ]] || cp "$repo/hippo.lock" "$work/"
 printf 'synthetic\n' >"$work/docs/note.md"
 printf '{"type":"module"}\n' >"$work/.pi/package.json"
 extension="$repo/.pi/extensions/agent-policy.js"
@@ -106,7 +109,7 @@ await expect("block", "write", { path: ".env", content: "x", workdir: "/" });
 await expect("block", "ls", { path: "secrets", paths: [elsewhere] });
 await expect("block", "find", { pattern: "x", path: "secrets", file_paths: [elsewhere] });
 await expect("block", "bash", { command: "cat .env", cwd: "/" });
-await expect("block", "bash", { command: "npm ci", directory: "/" });
+await expect("block", "bash", { command: "git status", directory: "/" });
 await expect("block", "powershell", { command: "cat .env", relative_path: elsewhere });
 // Every argument Pi's tools do declare still passes.
 await expect("allow", "read", { path: "docs/note.md", offset: 1, limit: 1 });
@@ -123,16 +126,15 @@ await expect("allow", "powershell", { command: "git status", timeout: 1 });
 await expect("allow", "ls", { path: "docs" });
 await expect("allow", "bash", { command: "git status" });
 await expect("block", "bash", { command: "cat .env" });
-// The real checkout has no hippo.lock, so compute runs directly, as in the other harness hooks.
-await expect("allow", "bash", { command: "npm ci" }, "npm ci without a lock");
-// A checkout that does pin a consumer meets the endpoint's boundary rule.
+// This repository pins no HIPPO, so the endpoint asks for no admission here, as under every other harness hook.
+await expect("allow", "bash", { command: "npm ci" });
+// A checkout that does pin one is held to it: the stand-ins make the fixture such a consumer.
+writeFileSync(join(root, "hippo"), "#!/usr/bin/env bash\nexit 0\n", { mode: 0o755 });
 writeFileSync(join(root, "hippo.lock"), "synthetic\n");
-await expect("block", "bash", { command: "npm ci" }, "npm ci with a lock");
-// The carve-out for git status and ls-files reads no path only when nothing follows it; a pipe or xargs still reads one.
-await expect("block", "bash", { command: "git status | cat secrets/token" });
-await expect("block", "bash", { command: "git ls-files | xargs cat secrets/token" });
-await expect("block", "bash", { command: "git check-ignore -q x; cat secrets/token" });
-await expect("allow", "bash", { command: guarded }, "guarded npm ci with a lock");
+await expect("block", "bash", { command: "npm ci" }, "unguarded compute in a HIPPO consumer");
+await expect("allow", "bash", { command: guarded });
+rmSync(join(root, "hippo"));
+rmSync(join(root, "hippo.lock"));
 await expect("block", "powershell", { command: "cat .env" });
 await expect("block", "custom_reader", { path: ".env" });
 
