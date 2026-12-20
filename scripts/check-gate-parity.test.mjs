@@ -45,3 +45,110 @@ await test("a disabled hosted step does not count its gates", () => {
   assert.notEqual(disabled, workflow);
   assert.notDeepEqual(checkParity(entries, disabled), []);
 });
+
+/**
+ * @param {string} mutated
+ * @returns {void}
+ */
+function assertUnitGateRejected(mutated) {
+  assert.notEqual(mutated, workflow);
+  const errors = checkParity(entries, mutated);
+  assert.ok(errors.includes("tests: selected 0 times"), errors.join("\n"));
+  assert.ok(errors.includes("coverage: selected 0 times"), errors.join("\n"));
+}
+
+await test("an unreachable hosted gate command does not count its gates", () => {
+  assertUnitGateRejected(
+    workflow.replace(
+      "          set -eu\n          ./rhino gate run --surface pull-request",
+      "          set -eu\n          exit 0\n          ./rhino gate run --surface pull-request",
+    ),
+  );
+});
+
+await test("a hosted step that tolerates failure does not count its gates", () => {
+  assertUnitGateRejected(
+    workflow.replace(
+      "      - name: Run the unit tests and coverage",
+      "      - name: Run the unit tests and coverage\n        continue-on-error: true",
+    ),
+  );
+});
+
+await test("a hosted job that tolerates failure does not count its gates", () => {
+  assertUnitGateRejected(
+    workflow.replace(
+      "  unit-tests:\n",
+      "  unit-tests:\n    continue-on-error: true\n",
+    ),
+  );
+});
+
+await test("a hosted command in a heredoc does not count its gates", () => {
+  const heredoc = workflow
+    .replace(
+      "          set -eu\n          ./rhino gate run --surface pull-request",
+      "          set -eu\n          cat <<'RHINO_GATE'\n          ./rhino gate run --surface pull-request",
+    )
+    .replace(
+      `            --base "\${BASE_SHA}" --head "\${HEAD_SHA}"`,
+      `            --base "\${BASE_SHA}" --head "\${HEAD_SHA}"\n          RHINO_GATE`,
+    );
+  assertUnitGateRejected(heredoc);
+});
+
+await test("a hosted gate command that ignores failure does not count its gates", () => {
+  assertUnitGateRejected(
+    workflow.replace(
+      `            --base "\${BASE_SHA}" --head "\${HEAD_SHA}"`,
+      `            --base "\${BASE_SHA}" --head "\${HEAD_SHA}" || true`,
+    ),
+  );
+});
+
+await test("a hosted gate step with an unsupported shell does not count its gates", () => {
+  assertUnitGateRejected(
+    workflow.replace(
+      "      - name: Run the unit tests and coverage",
+      "      - name: Run the unit tests and coverage\n        shell: echo {0}",
+    ),
+  );
+});
+
+await test("a hosted job with an unsupported default shell does not count its gates", () => {
+  assertUnitGateRejected(
+    workflow.replace(
+      "  unit-tests:\n",
+      "  unit-tests:\n    defaults:\n      run:\n        shell: echo {0}\n",
+    ),
+  );
+});
+
+await test("a hosted gate step with an unsupported argument does not count its gates", () => {
+  assertUnitGateRejected(
+    workflow.replace(
+      "--entry tests --entry coverage",
+      "--entry tests --entry coverage --unknown",
+    ),
+  );
+});
+
+await test("a hosted gate step without the pull-request base does not count its gates", () => {
+  assertUnitGateRejected(
+    workflow.replace(
+      `          BASE_SHA: \${{ github.event.pull_request.base.sha }}`,
+      `          BASE_SHA: \${{ github.event.pull_request.head.sha }}`,
+    ),
+  );
+});
+
+await test("explicitly blocking hosted failures retains parity", () => {
+  const blocking = workflow
+    .replace("  unit-tests:\n", "  unit-tests:\n    continue-on-error: false\n")
+    .replace(
+      "      - name: Run the unit tests and coverage",
+      "      - name: Run the unit tests and coverage\n        continue-on-error: false",
+    );
+  assert.notEqual(blocking, workflow);
+  assert.deepEqual(checkParity(entries, blocking), []);
+});
