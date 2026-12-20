@@ -16,8 +16,8 @@ gate reason names, or `-` when the registry gives none.
 | `format-check`            | pull-request, main       | `pnpm exec oxfmt --check .`                            | C6   |
 | `js-lint`                 | pull-request             | `pnpm exec oxlint ...`                                 | C6   |
 | `js-typecheck`            | pull-request             | `pnpm exec tsc -p tsconfig.json`                       | C6   |
-| `js-audit`                | pull-request             | `pnpm audit --audit-level=moderate`                    | C6   |
-| `js-toolchain`            | pull-request             | `node scripts/check-js-toolchain.mjs`                  | C6   |
+| `js-audit`                | pull-request             | `pnpm audit --audit-level=low`                         | C6   |
+| `js-toolchain`            | pull-request             | `bash -c ...`                                          | C6   |
 | `markdown-line-length`    | pull-request, main       | `bash scripts/check-markdown-line-length.sh`           | C6   |
 | `markdownlint`            | pull-request             | `pnpm exec markdownlint-cli2 "**/*.md"`                | C16  |
 | `ruff-format`             | pull-request, main       | `uv run --locked ruff format --check`                  | C6   |
@@ -48,10 +48,17 @@ gate reason names, or `-` when the registry gives none.
 | `remote-dispatch-tests`   | pull-request             | `bash scripts/check-remote-dispatch-refusal.test.sh`   | C6   |
 | `e2e`                     | main                     | `uv run --locked pytest tests/e2e`                     | -    |
 
-The table shortens three commands. Their full text follows.
+The table shortens four commands. Their full text follows.
 
 - `tests`: `uv run --locked coverage run -m pytest --ignore tests/e2e --ignore tests/integration`.
 - `js-lint`: `pnpm exec oxlint -c .oxlintrc.json --deny-warnings --type-aware .`.
+- `js-toolchain`: `bash -c` runs the following command, stopping if the checker fails:
+
+```text
+node scripts/check-js-toolchain.mjs && node --test scripts/check-js-toolchain.test.mjs \
+  scripts/check-gate-parity.test.mjs scripts/agent-policy-router.test.mjs
+```
+
 - `harness-adapters`: `bash -c` runs these steps in order, joined with `&&`, and stops at the first failure:
 
 ```text

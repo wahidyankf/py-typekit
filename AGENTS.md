@@ -28,10 +28,10 @@ uv run pytest                             # all tests, no coverage
 ./rhino gate run --surface pull-request   # every gate the pull-request check runs
 ```
 
-`repo-config.yml` is the one gate registry. The husky hooks, the hosted workflow
-(`.github/workflows/pr-quality-gate.yml`), and the aggregate command dispatch it through
-`./rhino gate run --surface <surface>`, so a gate added there reaches every surface it declares. The
-[gate inventory](docs/reference/gate-inventory.md) lists each gate, its surfaces, and its rule.
+`repo-config.yml` is the one gate registry. The husky hooks and aggregate command dispatch it through
+`./rhino gate run --surface <surface>`. Hosted jobs select entries explicitly with `--entry`; when a hosted gate
+changes, keep those selections aligned with the registered pull-request surface and verify execution in the hosted job
+log. The [gate inventory](docs/reference/gate-inventory.md) lists each gate, its surfaces, and its rule.
 
 `pre-commit` formats staged files and refuses protected or machine-local paths; `pre-push` runs only the leak scan. The
 tests and the 100% branch coverage floor run at pull-request, with the link, word-budget, 120-column, oxfmt, oxlint,
