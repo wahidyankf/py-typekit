@@ -16,8 +16,8 @@ const MIN_RELEASE_AGE = /^minimumReleaseAge:\s*10080\s*$/mu;
 const DIRECTIVE = /(?:oxlint|eslint)-disable/u;
 const DIRECTIVE_FORM =
   /(?:oxlint|eslint)-disable-(?:next-)?line\s+[^\s,]+\s+--\s+\S/u;
-// A class heading is a comment line that opens with one of the six classes, and nothing else.
-const CLASS_HEADING = /^\s*\/\/\s*\((?<letter>[a-f])\)\s/u;
+// A class heading is a comment line that opens with one of the five classes, and nothing else.
+const CLASS_HEADING = /^\s*\/\/\s*\((?<letter>[a-e])\)\s/u;
 // Any comment line that opens with a parenthesised label, including one that names no class.
 const LABEL_HEADING = /^\s*\/\/\s*\([^)]*\)/u;
 const COMMENT = /^\s*\/\//u;
@@ -494,6 +494,74 @@ function configuredRuleLines(text) {
 }
 
 /**
+ * @param {string} text
+ * @returns {Set<number>}
+ */
+function scopedRuleLines(text) {
+  const tokens = tokenize(text);
+  const json = tokens
+    .filter(
+      (token, index) =>
+        token.text !== "," ||
+        !["}", "]"].includes(tokens[index + 1]?.text ?? ""),
+    )
+    .map((token) => token.text)
+    .join("");
+  /** @type {unknown} */
+  const parsed = JSON.parse(json);
+  const { overrides } = recordOf(parsed);
+  /** @type {unknown[]} */
+  const entries = Array.isArray(overrides) ? overrides : [];
+  const valid = new Set(
+    entries.flatMap((entry, index) => {
+      const { files } = recordOf(entry);
+      /** @type {unknown[]} */
+      const patterns = Array.isArray(files) ? files : [];
+      return patterns.length > 0 &&
+        patterns.every(
+          (pattern) => typeof pattern === "string" && pattern.trim() !== "",
+        )
+        ? [index]
+        : [];
+    }),
+  );
+  /** @type {Container[]} */
+  const stack = [];
+  /** @type {{line: number, options: boolean}[]} */
+  const candidates = [];
+  /** @type {Set<number>} */
+  const lines = new Set();
+  for (const [at, token] of tokens.entries()) {
+    const top = stack.at(-1);
+    if (token.text === "{" || token.text === "[") {
+      openContainer(stack, candidates, token.text);
+    } else if (token.text === "}" || token.text === "]") {
+      stack.pop();
+    } else if (token.text === ",") {
+      if (top?.kind === "array") {
+        top.index += 1;
+      } else if (top !== undefined) {
+        top.key = null;
+      }
+    } else if (
+      top?.kind === "object" &&
+      token.text.startsWith('"') &&
+      tokens[at + 1]?.text === ":"
+    ) {
+      top.key = { line: token.line, name: token.text.slice(1, -1) };
+      if (
+        isRulesPath(top.path) &&
+        typeof top.path[1] === "number" &&
+        valid.has(top.path[1])
+      ) {
+        lines.add(token.line);
+      }
+    }
+  }
+  return lines;
+}
+
+/**
  * Each configured rule that is not off needs the reason a disabled rule needs, directly above it.
  * @param {readonly string[]} lines
  */
@@ -523,15 +591,13 @@ function checkOxlintConfig(files) {
       fail("7", `the oxlint category ${category} is not error`);
     }
   }
-  const overridesAt = lines.findIndex((text) =>
-    /^\s*"overrides"\s*:/u.test(text),
-  );
+  const scopedLines = scopedRuleLines(lines.join("\n"));
   for (const [index, line] of lines.entries()) {
     const label = LABEL_HEADING.exec(line);
     if (label !== null && !CLASS_HEADING.test(line)) {
       fail(
         "13",
-        `.oxlintrc.json:${index + 1} opens a heading that is not one of the classes (a) to (f)`,
+        `.oxlintrc.json:${index + 1} opens a heading that is not one of the classes (a) to (e)`,
       );
     }
     if ([...line.matchAll(OFF_RULE)].length === 0) {
@@ -545,12 +611,7 @@ function checkOxlintConfig(files) {
     }
     checkReason(lines, index, where);
     if (letter === "c") {
-      const scoped =
-        overridesAt !== -1 &&
-        index > overridesAt &&
-        lines
-          .slice(overridesAt, index)
-          .some((text) => /"files"\s*:/u.test(text));
+      const scoped = scopedLines.has(index + 1);
       if (!scoped) {
         fail("13", `${where} is a class (c) rule outside a scoped override`);
       }

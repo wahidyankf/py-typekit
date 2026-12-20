@@ -935,16 +935,17 @@ gates:
         executable: pnpm
         args:
           - literal: audit
-          - literal: --audit-level=moderate
+          - literal: --audit-level=low
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
     - id: js-toolchain
       type: check
       command:
-        executable: node
+        executable: bash
         args:
-          - literal: scripts/check-js-toolchain.mjs
+          - literal: -c
+          - literal: "node scripts/check-js-toolchain.mjs && node --test scripts/check-js-toolchain.test.mjs scripts/check-gate-parity.test.mjs scripts/agent-policy-router.test.mjs"
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
