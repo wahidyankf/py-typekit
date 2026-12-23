@@ -50,6 +50,9 @@ def _run_check(tmp_path: Path, oxlintrc: str) -> subprocess.CompletedProcess[str
 
     (tmp_path / "scripts").mkdir()
     shutil.copy2(CHECK_SCRIPT, tmp_path / "scripts" / "check-js-toolchain.mjs")
+    # The checker imports js-yaml, so the fixture links the repository's installed copy for Node to resolve.
+    (tmp_path / "node_modules").mkdir()
+    (tmp_path / "node_modules" / "js-yaml").symlink_to(REPO_ROOT / "node_modules" / "js-yaml", target_is_directory=True)
     (tmp_path / ".oxlintrc.json").write_text(oxlintrc, encoding="utf-8")
     (tmp_path / "package.json").write_text("{}\n", encoding="utf-8")
     env = {key: value for key, value in os.environ.items() if not key.startswith("GIT_")}
