@@ -52,8 +52,6 @@ environment:
     allowed: [".env.example", ".serena/project.yml", ".serena/README.md"]
 policies:
   markdown:
-    metadata:
-      surfaces: []
     internal-link:
       exclude-sources:
         - "plans/done/**"
@@ -409,17 +407,6 @@ gates:
         executable: ./rhino
         args:
           - literal: gate
-          - literal: validate
-      run-on:
-        pull-request:
-          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
-        main: {}
-    - id: artifact-metadata
-      type: check
-      command:
-        executable: ./rhino
-        args:
-          - literal: metadata
           - literal: validate
       run-on:
         pull-request:

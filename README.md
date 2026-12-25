@@ -127,7 +127,7 @@ closed while the engineering patterns stabilize. Forks remain welcome under the 
 
 ## Related repositories
 
-py-typekit is one of seven **`ose-projects`** repositories, with `hippo`, `ose-public`, `rhino`, `ose-rules`, `ex-bdd`,
+py-typekit is one of eight **`ose-projects`** repositories, with `hippo`, `ose-public`, `rhino`, `ose-rules`, `ex-bdd`,
 and [`ose-private`](https://github.com/wahidyankf/ose-private) (Private). The label is navigation only: each is
 versioned and released on its own. See [project context](docs/README.md#project-context) for each one's link and
 relationship.

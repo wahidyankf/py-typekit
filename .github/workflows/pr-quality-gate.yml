@@ -14,7 +14,7 @@ name: PR Quality Gate
 #   checks           commit-message, public-safety, format-check, js-lint,
 #                    js-typecheck, js-audit, js-toolchain,
 #                    markdown-line-length, markdownlint, ruff-format, ruff-lint, pyright,
-#                    doc-snippets, repo-config, gate-registry, artifact-metadata,
+#                    doc-snippets, repo-config, gate-registry,
 #                    word-budget, internal-links, mermaid, md-naming,
 #                    directory-map, wheel-check,
 #                    public-safety-tests, behaviour-coverage, test-integration,
@@ -223,7 +223,7 @@ jobs:
             --entry js-lint --entry js-typecheck --entry js-audit --entry js-toolchain \
             --entry markdown-line-length --entry markdownlint --entry ruff-format --entry ruff-lint \
             --entry pyright --entry doc-snippets --entry repo-config \
-            --entry gate-registry --entry artifact-metadata --entry word-budget \
+            --entry gate-registry --entry word-budget \
             --entry internal-links --entry mermaid --entry md-naming \
             --entry directory-map \
             --entry wheel-check --entry public-safety-tests \

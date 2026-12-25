@@ -1,7 +1,7 @@
 # py-typekit: agent instructions
 
 py-typekit is a zero-dependency, strictly typed Python 3.14 library of functional primitives. See [README.md](README.md)
-for the public description. It is one of seven `ose-projects` repositories, a navigation label only; see
+for the public description. It is one of eight `ose-projects` repositories, a navigation label only; see
 [related repositories](docs/README.md#project-context).
 
 Write clear, simple, and natural English that non-native speakers can follow, including in replies.
