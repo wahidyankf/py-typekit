@@ -36,9 +36,9 @@ pins live in the files named below; this page repeats them so a reader can compa
 
 - **Coverage floor 100 instead of 99.** `pyproject.toml` sets `fail_under = 100` for branch coverage, above the
   contract's 99. The library is small and every branch is reachable by a unit test, so the stricter floor costs little.
-- **Newer releases.** ruff 0.17.6, and the other pins listed above, were released less than 60 days before this pin. The
-  plan of record pins these releases. Each is past the seven-day floor that `exclude-newer` and `minimumReleaseAge`
-  enforce, and each passes the audit gates.
+- **Newer releases.** These pins were released less than 60 days before they were pinned here: coverage 7.18.0, pytest
+  9.2.0, pytest-bdd 9.0.1, ruff 0.17.6, Node.js 24.24.0, pnpm 12.29.0, oxfmt 0.82.0, oxlint 1.97.0, and oxlint-tsgolint
+  7.0.2009. Each is at least seven days old, and the dependency audits report no advisory.
 - **Semgrep transitive overrides.** `override-dependencies` in `[tool.uv]` holds Semgrep's transitive dependencies at
   the releases that pip-audit reports clean. The reasons are in [security waivers](security-waivers.md).
 - **No end-to-end level.** A library has no end-to-end suite. The installed-wheel proof is an integration test in

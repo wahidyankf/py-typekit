@@ -14,9 +14,8 @@ These overrides are in `pnpm-workspace.yaml`. Each one holds a transitive depend
 
 ## uv overrides
 
-These overrides are in `[tool.uv]` in `pyproject.toml`. They hold Semgrep's transitive dependencies at the releases that
-a verified scratch lock resolved, and that pip-audit reports clean. Each release is at least seven days old, the floor
-that `exclude-newer` enforces.
+These overrides are in `[tool.uv]` in `pyproject.toml`. They hold Semgrep's transitive dependencies at releases that
+pip-audit reports clean. Each release is at least seven days old, the floor that `exclude-newer` enforces.
 
 - `mcp` 1.30.0: semgrep 1.182.0 asks for `mcp` 1.29.0, which has known advisories CVE-2026-115563, CVE-2026-59951,
   CVE-2026-116684, CVE-2026-116685, and CVE-2026-116686.
