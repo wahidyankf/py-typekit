@@ -6,7 +6,7 @@ name: PR Quality Gate
 #
 # Every job runs registry entries through the same pinned RHINO, and no job copies
 # a gate's command. Pull-request entries are split across four jobs. Each job names
-# its entries with --entry, and together they cover all 39 pull-request entries
+# its entries with --entry, and together they cover all 32 pull-request entries
 # exactly once:
 #
 #   unit-tests       tests, coverage
@@ -16,11 +16,9 @@ name: PR Quality Gate
 #                    markdown-line-length, markdownlint, ruff-format, ruff-lint, pyright,
 #                    doc-snippets, repo-config, gate-registry, artifact-metadata,
 #                    word-budget, internal-links, mermaid, md-naming,
-#                    directory-map, quality-gates, harness-adapters, wheel-check,
+#                    directory-map, wheel-check,
 #                    public-safety-tests, behaviour-coverage, test-integration,
-#                    agent-hippo-guard-test, tracked-paths, tracked-paths-tests,
-#                    local-adapters-tests, pi-agent-policy-tests, remote-dispatch-refusal,
-#                    remote-dispatch-tests
+#                    tracked-paths, tracked-paths-tests
 #   verify-clean     format-staged, then fails if the replay changed any file
 #
 # A push to main runs main-gate instead. It runs `--surface main`, which runs every
@@ -227,12 +225,10 @@ jobs:
             --entry pyright --entry doc-snippets --entry repo-config \
             --entry gate-registry --entry artifact-metadata --entry word-budget \
             --entry internal-links --entry mermaid --entry md-naming \
-            --entry directory-map --entry quality-gates --entry harness-adapters \
+            --entry directory-map \
             --entry wheel-check --entry public-safety-tests \
             --entry behaviour-coverage --entry test-integration \
-            --entry agent-hippo-guard-test --entry tracked-paths --entry tracked-paths-tests \
-            --entry local-adapters-tests --entry pi-agent-policy-tests \
-            --entry remote-dispatch-refusal --entry remote-dispatch-tests \
+            --entry tracked-paths --entry tracked-paths-tests \
             --base "${BASE_SHA}" --head "${HEAD_SHA}"
 
   verify-clean:
