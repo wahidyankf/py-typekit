@@ -6,7 +6,7 @@ name: PR Quality Gate
 #
 # Every job runs registry entries through the same pinned RHINO, and no job copies
 # a gate's command. Pull-request entries are split across four jobs. Each job names
-# its entries with --entry, and together they cover all 32 pull-request entries
+# its entries with --entry, and together they cover all 31 pull-request entries
 # exactly once:
 #
 #   unit-tests       tests, coverage

@@ -40,7 +40,8 @@ repository's role, then how it relates to py-typekit:
 - [`rhino`](https://github.com/wahidyankf/rhino) — repository hygiene. Upstream consumption: py-typekit's gates pin a
   RHINO release.
 - [`ose-rules`](https://github.com/wahidyankf/ose-rules) — the reference catalog of governance, planning, agent, and
-  skill artifacts. Knowledge sharing: py-typekit adopts its artifacts by explicit one-off copy and owns each copy.
+  skill artifacts. Knowledge sharing: py-typekit keeps no copies of these artifacts; its own governance lives in the
+  command center.
 - [`hippo`](https://github.com/wahidyankf/hippo) — host resource coordination. None: py-typekit pins no HIPPO, so it is
   named here only because it is a member.
 - [`ose-private`](https://github.com/wahidyankf/ose-private) (Private) — authorized operations. None: named only because
