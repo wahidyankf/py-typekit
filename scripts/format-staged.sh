@@ -13,11 +13,6 @@ for file in "$@"; do
 	# pre-commit failure.
 	[[ -e "$file" || -L "$file" ]] || continue
 	case "$file" in
-	.claude/skills/catalog.json | .claude/skills/provenance.json)
-		# These manifests are byte-for-byte output of `harness adapters generate`.
-		# Reformatting them would make a generated adapter stale immediately.
-		continue
-		;;
 	pnpm-lock.yaml) ;; # pnpm writes this lockfile, and oxfmt ignores it by default.
 	*.md | *.json | *.yml | *.yaml | *.js | *.mjs | *.cjs | *.ts | *.tsx | *.jsx)
 		# oxfmt comes from the locked node_modules (pnpm install). RHINO puts the launch root's
@@ -25,7 +20,7 @@ for file in "$@"; do
 		# checkout, including a replay checkout with no node_modules. A package runner is not used:
 		# it resolves from the working directory and can fetch an unlocked version.
 		# --no-error-on-unmatched-pattern: oxfmt 0.82.0 exits 2 when every path it is given is excluded by its ignore
-		# rules, such as CHANGELOG.md or a SKILL.md under .claude/skills/. Those files are not formatted, which is the
+		# rules, such as CHANGELOG.md or a file under local-tmp/. Those files are not formatted, which is the
 		# intent. Any other formatter error, such as a parse failure, still exits non-zero.
 		oxfmt --no-error-on-unmatched-pattern --write "$file"
 		;;

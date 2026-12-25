@@ -40,16 +40,17 @@ repository's role, then how it relates to py-typekit:
 - [`rhino`](https://github.com/wahidyankf/rhino) — repository hygiene. Upstream consumption: py-typekit's gates pin a
   RHINO release.
 - [`ose-rules`](https://github.com/wahidyankf/ose-rules) — the reference catalog of governance, planning, agent, and
-  skill artifacts. Knowledge sharing: py-typekit adopts its artifacts by explicit one-off copy and owns each copy.
+  skill artifacts. Knowledge sharing: py-typekit keeps no copies of these artifacts; its own governance lives in the
+  command center.
 - [`hippo`](https://github.com/wahidyankf/hippo) — host resource coordination. None: py-typekit pins no HIPPO, so it is
   named here only because it is a member.
-- [`beaver-nest`](https://github.com/wahidyankf/beaver-nest) — an independent family product. None: named only because
-  it is a member.
 - [`ose-private`](https://github.com/wahidyankf/ose-private) (Private) — authorized operations. None: named only because
   it is a member. Its name and link are public by the maintainer's 2026-10-07 decision; its contents stay private, and
   the link resolves only for authorized maintainers.
 - [`ex-bdd`](https://github.com/wahidyankf/ex-bdd) — behaviour-driven development testing for Elixir. None: named only
   because it is a member.
+- [`super-agent`](https://github.com/wahidyankf/super-agent) — public alpha Nx monorepo for `retriever-cli`, a Go
+  sourcing CLI and MCP server. None: named only because it is a member.
 
 **That label is navigation, not coupling.** `ose-projects` is a routing label only — not an organization, a parent
 repository, a parity group, or a shared release. The eight are developed, versioned, gated, and released independently.

@@ -166,7 +166,7 @@ def test_format_staged_writes_only_the_selected_file_inside_an_index_snapshot(tm
     assert (snapshot / selected).read_text(encoding="utf-8") == "x = 1\n"
 
 
-IGNORED_PATHS = ("CHANGELOG.md", ".claude/skills/demo/SKILL.md")
+IGNORED_PATHS = ("CHANGELOG.md", "local-tmp/demo.md")
 UNFORMATTED_MARKDOWN = "# Title\n\n\n* item\n"
 BROKEN_TYPESCRIPT = "const value = {a: 1,\n"
 
