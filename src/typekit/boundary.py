@@ -1,3 +1,4 @@
+# Copyright (c) 2026 wahidyankf
 """``typekit.boundary``: the one place typekit catches an exception, so a consumer writes no ``except`` of its own.
 
 ``attempt`` turns a call that may raise into a ``Result``. It lives apart from ``typekit.result`` because that module is
@@ -22,7 +23,6 @@ def attempt[T, E: Exception](call: Callable[[], T], error: type[E], /, *more: ty
     ``call`` takes no arguments; bind them with a ``lambda`` or ``functools.partial``. ``attempt`` runs the caller's
     call, so any effect that call has happens here, once.
     """
-
     try:
         value = call()
     except (error, *more) as caught:

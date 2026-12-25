@@ -1,3 +1,4 @@
+# Copyright (c) 2026 wahidyankf
 """Behaviour binding for specs/behaviours/pipeline.feature: pipe applies its stages from left to right."""
 
 from collections.abc import Callable
@@ -19,13 +20,12 @@ class World:
 
 @pytest.fixture
 def world() -> World:
-    """A fresh world for each scenario."""
-
+    """Create a fresh world for each scenario."""
     return World()
 
 
 def append(letter: str) -> Callable[[str], str]:
-    """A stage that adds one letter to the end of the text."""
+    """Return a stage that adds one letter to the end of the text."""
 
     def stage(text: str) -> str:
         return text + letter
@@ -35,15 +35,13 @@ def append(letter: str) -> Callable[[str], str]:
 
 @given(parsers.parse('the text "{text}"'))
 def text_is(world: World, text: str) -> None:
-    """The text the pipe starts from."""
-
+    """Return the text the pipe starts from."""
     world.text = text
 
 
 @when("I pipe the text through nine stages that each add one letter")
 def pipe_nine_stages(world: World) -> None:
     """Pipe the text through nine stages, a to i, in order."""
-
     world.outcome = pipe(
         world.text,
         append("a"),
@@ -60,8 +58,7 @@ def pipe_nine_stages(world: World) -> None:
 
 @then(parsers.parse('the outcome is "{text}"'))
 def outcome_is_text(world: World, text: str) -> None:
-    """The outcome is the text."""
-
+    """Record the text as the outcome."""
     assert world.outcome == text
 
 

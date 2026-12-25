@@ -32,7 +32,6 @@
     ".commandcode/agents/**",
     ".agents/agents/**",
     ".pi/agents/**",
-    "plans/done/**",
     "specs/fixtures/**",
     "CHANGELOG.md"
   ]

@@ -3,3 +3,6 @@
 [tools]
 node = "24.24.0"
 pnpm = "12.29.0"
+# Python is pinned here too: uv 0.13.1 cannot download 3.14.11, and mise installs the interpreter for local and CI runs.
+python = "3.14.11"
+shellcheck = "0.11.0"

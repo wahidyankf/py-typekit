@@ -1,3 +1,4 @@
+# Copyright (c) 2026 wahidyankf
 """Integration bindings for specs/behaviours/boundary.feature: attempt runs its call against real files."""
 
 import json
@@ -25,15 +26,13 @@ class World:
 
 @pytest.fixture
 def world() -> World:
-    """A fresh world for each scenario."""
-
+    """Create a fresh world for each scenario."""
     return World()
 
 
 @given(parsers.parse("a call that returns {value:d}"))
 def call_returns(world: World, tmp_path: Path, value: int) -> None:
-    """The call reads a real file of value bytes and returns how many bytes it read."""
-
+    """Read a real file of value bytes, and return how many bytes it read."""
     path = tmp_path / "payload.bin"
     path.write_bytes(b"\x00" * value)
     world.call = lambda: len(path.read_bytes())
@@ -41,8 +40,7 @@ def call_returns(world: World, tmp_path: Path, value: int) -> None:
 
 @given(parsers.parse("a call that raises a {kind}"))
 def call_raises(world: World, tmp_path: Path, kind: str) -> None:
-    """The call reads a real file whose content makes the call raise the named type."""
-
+    """Read a real file whose content makes the call raise the named type."""
     if kind == "ValueError":
         # Bytes that are not UTF-8 make read_text raise UnicodeDecodeError, which is a ValueError.
         path = tmp_path / "not-utf8.txt"
@@ -60,25 +58,22 @@ def call_raises(world: World, tmp_path: Path, kind: str) -> None:
 @when(parsers.parse("I attempt the call naming {kind}"))
 def attempt_the_call(world: World, kind: str) -> None:
     """Run attempt on the call, naming the exception type, and keep any exception that escapes it."""
-
     assert world.call is not None, "a Given step must set the call first"
     try:
         world.outcome = attempt(world.call, EXCEPTION_TYPES[kind])
-    except Exception as caught:
+    except (ValueError, KeyError) as caught:
         world.raised = caught
 
 
 @then(parsers.parse("the outcome is Ok holding {value:d}"))
 def outcome_is_ok(world: World, value: int) -> None:
-    """The outcome is an Ok holding the byte count the real read returned."""
-
+    """Record an Ok holding the byte count the real read returned."""
     assert world.outcome == Ok(value)
 
 
 @then("the outcome is an Err holding that ValueError")
 def outcome_is_err_of_value_error(world: World) -> None:
-    """The outcome is an Err holding the ValueError that the real call raised."""
-
+    """Record an Err holding the ValueError that the real call raised."""
     match world.outcome:
         case Err(error=ValueError()):
             return
@@ -88,8 +83,7 @@ def outcome_is_err_of_value_error(world: World) -> None:
 
 @then("the call error propagates as a KeyError")
 def call_error_propagates(world: World) -> None:
-    """The KeyError that the real call raised was not caught, so it reached the caller."""
-
+    """Check that the KeyError the real call raised was not caught, so it reached the caller."""
     assert isinstance(world.raised, KeyError)
 
 

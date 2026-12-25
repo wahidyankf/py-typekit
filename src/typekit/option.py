@@ -1,3 +1,4 @@
+# Copyright (c) 2026 wahidyankf
 """``typekit.option``: absence is ``None``, presence is ``Some``, and a value that may be absent is an ``Option``.
 
 ``Option[T]`` is ``Some[T] | None``. Absence is the native ``None``, so a consumer narrows with ``match`` or
@@ -32,31 +33,34 @@ class Some[T]:
 
     def __init__(self, value: T) -> None:
         """Hold the present value."""
-
         object.__setattr__(self, "_value", value)
 
     @property
     def value(self) -> T:
         """The present value."""
-
         return self._value
 
     @property
     def _content(self) -> object:
         """The held value, typed without ``T`` so another ``Some`` can be compared with it."""
-
         return self._value
 
     def __setattr__(self, name: str, value: Never) -> Never:
-        raise FrozenInstanceError(f"cannot assign to field {name!r}")
+        """Refuse every assignment: a present value is immutable."""
+        msg = f"cannot assign to field {name!r}"
+        raise FrozenInstanceError(msg)
 
     def __delattr__(self, name: str) -> Never:
-        raise FrozenInstanceError(f"cannot delete field {name!r}")
+        """Refuse every deletion: a present value is immutable."""
+        msg = f"cannot delete field {name!r}"
+        raise FrozenInstanceError(msg)
 
     def __eq__(self, other: object) -> bool:
+        """Compare equal to another ``Some`` that holds an equal value."""
         return isinstance(other, Some) and self._content == other._content
 
     def __repr__(self) -> str:
+        """Show the held value as ``Some(value)``."""
         return f"Some({self._value!r})"
 
 
@@ -65,12 +69,11 @@ type Option[T] = Some[T] | None
 
 def from_optional[T](value: T | None, /) -> Option[T]:
     """``None`` stays absent; any other value, a falsy one included, becomes present as ``Some(value)``."""
-
     return None if value is None else Some(value)
 
 
 def map[T, U](f: Callable[[T], U], /) -> Callable[[Option[T]], Option[U]]:
-    """A function that transforms a present value with ``f`` and leaves absence absent."""
+    """Return a function that transforms a present value with ``f`` and leaves absence absent."""
 
     def apply(option: Option[T]) -> Option[U]:
         if option is None:
@@ -82,7 +85,7 @@ def map[T, U](f: Callable[[T], U], /) -> Callable[[Option[T]], Option[U]]:
 
 
 def flat_map[T, U](f: Callable[[T], Option[U]], /) -> Callable[[Option[T]], Option[U]]:
-    """A function that continues a present value with the step ``f``, whose own outcome is the result."""
+    """Return a function that continues a present value with the step ``f``, whose own outcome is the result."""
 
     def apply(option: Option[T]) -> Option[U]:
         if option is None:
@@ -94,7 +97,7 @@ def flat_map[T, U](f: Callable[[T], Option[U]], /) -> Callable[[Option[T]], Opti
 
 
 def tap[T](f: Callable[[T], object], /) -> Callable[[Option[T]], Option[T]]:
-    """A function that shows a present value to ``f`` and returns the option unchanged.
+    """Return a function that shows a present value to ``f`` and returns the option unchanged.
 
     ``f`` runs for its effect, once per present value it receives; absence passes through without calling it.
     """
@@ -111,7 +114,7 @@ def tap[T](f: Callable[[T], object], /) -> Callable[[Option[T]], Option[T]]:
 
 
 def ok_or[T, E](error: E, /) -> Callable[[Option[T]], Result[T, E]]:
-    """A function that turns a present value into ``Ok`` and absence into ``Err(error)``."""
+    """Return a function that turns a present value into ``Ok`` and absence into ``Err(error)``."""
 
     def apply(option: Option[T]) -> Result[T, E]:
         if option is None:

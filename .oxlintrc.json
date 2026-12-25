@@ -146,5 +146,10 @@
       }
     }
   ],
-  "ignorePatterns": ["node_modules/**", "worktrees/**", "local-tmp/**"]
+  "ignorePatterns": [
+    "node_modules/**",
+    "worktrees/**",
+    "local-tmp/**",
+    "scripts/semgrep/rules/*.mjs"
+  ]
 }

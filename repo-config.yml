@@ -53,8 +53,7 @@ environment:
 policies:
   markdown:
     internal-link:
-      exclude-sources:
-        - "plans/done/**"
+      exclude-sources: []
     mermaid:
       authoring-rule: rendered
       node-label-graphemes: 32
@@ -62,10 +61,22 @@ policies:
       fill-colors: ["#0173B2", "#DE8F05", "#029E73", "#CA9161", "#FFFFFF"]
       edge-colors: ["#0173B2", "#000000"]
       text-colors: ["#000000", "#FFFFFF"]
+    frontmatter:
+      surfaces:
+        - { glob: "**/*.md", require: [], forbid: [updated, created] }
+    heading-hierarchy:
+      surfaces:
+        - { glob: "**/*.md" }
+      single-h1: true
+      max-level-jump: 1
+    readme-index:
+      trees:
+        - { path: docs, require-direct-children: true }
+        - { path: scripts, require-direct-children: true }
+        - { path: specs, require-direct-children: true }
     naming:
       surfaces:
         - { glob: "docs/**/*.md", style: kebab-case }
-        - { glob: "plans/**/*.md", style: kebab-case }
       exempt: ["**/README.md"]
   governance:
     word-budget:
@@ -79,13 +90,14 @@ policies:
     directory-map:
       trees:
         - { path: docs }
-        - { path: plans }
   behaviour:
     corpus: [specs/behaviours]
     levels:
       unit: ["tests/test_*.py"]
       integration: ["tests/integration/*.py"]
-      e2e: ["tests/e2e/*.py"]
+      # RHINO needs every level to match a file and a library has no end-to-end suite, so the level names the
+      # installed-wheel test and every scenario is e2e-exempt.
+      e2e: ["tests/integration/test_wheel_behaviours.py"]
 
 gates:
   composition:
@@ -345,8 +357,6 @@ gates:
           - literal: -m
           - literal: pytest
           - literal: --ignore
-          - literal: tests/e2e
-          - literal: --ignore
           - literal: tests/integration
       run-on:
         pull-request:
@@ -377,6 +387,7 @@ gates:
       run-on:
         pull-request:
           reason: "C12: integration tests run at pull-request, never before a push."
+        main: {}
     - id: doc-snippets
       type: check
       command:
@@ -475,12 +486,15 @@ gates:
     - id: wheel-check
       type: check
       command:
-        executable: bash
+        executable: uv
         args:
+          - literal: run
+          - literal: --locked
+          - literal: bash
           - literal: scripts/check-wheel.sh
       run-on:
         pull-request:
-          reason: "The wheel build fetches uv_build, so it needs network access that local hooks must not require."
+          reason: "The wheel builds offline with the locked uv_build from the synced environment; local hooks stay short."
         main: {}
     - id: public-safety-tests
       type: check
@@ -512,14 +526,110 @@ gates:
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
-    - id: e2e
+    - id: gate-wiring
+      type: check
+      command:
+        executable: ./rhino
+        args:
+          - literal: gate
+          - literal: wiring
+          - literal: validate
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+        main: {}
+    - id: md-frontmatter
+      type: check
+      command:
+        executable: ./rhino
+        args:
+          - literal: md
+          - literal: frontmatter
+          - literal: validate
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+        main: {}
+    - id: md-heading-hierarchy
+      type: check
+      command:
+        executable: ./rhino
+        args:
+          - literal: md
+          - literal: heading-hierarchy
+          - literal: validate
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+        main: {}
+    - id: readme-index
+      type: check
+      command:
+        executable: ./rhino
+        args:
+          - literal: md
+          - literal: readme-index
+          - literal: validate
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+        main: {}
+    - id: pip-audit
       type: check
       command:
         executable: uv
         args:
           - literal: run
           - literal: --locked
-          - literal: pytest
-          - literal: tests/e2e
+          - literal: bash
+          - literal: scripts/check-pip-audit.sh
       run-on:
-        main: {}
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: semgrep
+      type: check
+      command:
+        executable: uv
+        args:
+          - literal: run
+          - literal: --locked
+          - literal: semgrep
+          - literal: scan
+          - literal: --config
+          - literal: scripts/semgrep/rules
+          - literal: --error
+          - literal: --metrics=off
+          - literal: --disable-version-check
+          - literal: --disable-nosem
+          - literal: --exclude
+          - literal: scripts/semgrep
+          - literal: --exclude
+          - literal: node_modules
+          - literal: .
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: semgrep-rule-tests
+      type: check
+      command:
+        executable: uv
+        args:
+          - literal: run
+          - literal: --locked
+          - literal: semgrep
+          - literal: --test
+          - literal: --metrics=off
+          - literal: --disable-version-check
+          - literal: scripts/semgrep/rules
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+    - id: shellcheck
+      type: check
+      command:
+        executable: bash
+        args:
+          - literal: scripts/check-shellcheck.sh
+      run-on:
+        pull-request:
+          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
