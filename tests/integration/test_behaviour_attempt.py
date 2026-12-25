@@ -32,7 +32,7 @@ def world() -> World:
 
 @given(parsers.parse("a call that returns {value:d}"))
 def call_returns(world: World, tmp_path: Path, value: int) -> None:
-    """Read a real file of value bytes, and return how many bytes it read."""
+    """Write a real file of value bytes, and set the call to read it and return how many bytes it read."""
     path = tmp_path / "payload.bin"
     path.write_bytes(b"\x00" * value)
     world.call = lambda: len(path.read_bytes())
@@ -40,7 +40,7 @@ def call_returns(world: World, tmp_path: Path, value: int) -> None:
 
 @given(parsers.parse("a call that raises a {kind}"))
 def call_raises(world: World, tmp_path: Path, kind: str) -> None:
-    """Read a real file whose content makes the call raise the named type."""
+    """Write a real file whose content makes the call raise the named type, and set the call to read it."""
     if kind == "ValueError":
         # Bytes that are not UTF-8 make read_text raise UnicodeDecodeError, which is a ValueError.
         path = tmp_path / "not-utf8.txt"
@@ -57,7 +57,7 @@ def call_raises(world: World, tmp_path: Path, kind: str) -> None:
 
 @when(parsers.parse("I attempt the call naming {kind}"))
 def attempt_the_call(world: World, kind: str) -> None:
-    """Run attempt on the call, naming the exception type, and keep any exception that escapes it."""
+    """Run attempt on the call, naming the exception type, and keep a ValueError or KeyError that escapes it."""
     assert world.call is not None, "a Given step must set the call first"
     try:
         world.outcome = attempt(world.call, EXCEPTION_TYPES[kind])
@@ -67,13 +67,13 @@ def attempt_the_call(world: World, kind: str) -> None:
 
 @then(parsers.parse("the outcome is Ok holding {value:d}"))
 def outcome_is_ok(world: World, value: int) -> None:
-    """Record an Ok holding the byte count the real read returned."""
+    """Check that the outcome is an Ok holding the byte count the real read returned."""
     assert world.outcome == Ok(value)
 
 
 @then("the outcome is an Err holding that ValueError")
 def outcome_is_err_of_value_error(world: World) -> None:
-    """Record an Err holding the ValueError that the real call raised."""
+    """Check that the outcome is an Err holding the ValueError that the real call raised."""
     match world.outcome:
         case Err(error=ValueError()):
             return

@@ -10,7 +10,7 @@ from typekit.result import Err, Ok, Result
 
 
 def raising(error: BaseException) -> Never:
-    """Return a call that always raises the exception it is given."""
+    """Raise the exception it is given, every time it is called."""
     raise error
 
 

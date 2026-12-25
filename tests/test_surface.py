@@ -32,7 +32,11 @@ def nothing() -> Option[int]:
 
 
 def test_all_is_exactly_the_ten_public_names_once_each() -> None:
-    """`__all__` lists the five types, `from_optional`, `attempt`, `pipe`, and the `result` and `option` modules."""
+    """`__all__` lists the five types, `from_optional`, `attempt`, `pipe`, and the `result` and `option` modules.
+
+    A star import binds exactly these names, so `map`, `flat_map`, `tap`, and the rest are reachable only through
+    their modules.
+    """
     assert set(typekit.__all__) == PUBLIC_NAMES
     assert len(typekit.__all__) == len(PUBLIC_NAMES)
 
@@ -45,14 +49,6 @@ def test_every_name_in_all_resolves_on_the_package() -> None:
 def test_no_public_name_is_the_name_of_a_builtin() -> None:
     """A star import or a named import can never shadow a Python builtin."""
     assert [name for name in typekit.__all__ if hasattr(builtins, name)] == []
-
-
-def test_star_import_brings_in_no_combinator() -> None:
-    """`map`, `flat_map`, `tap`, and the rest are reachable only through their modules, each with one spelling."""
-    # A star import binds exactly the names in __all__, so this check reads those names the same way, without exec.
-    star_names = {name: getattr(typekit, name) for name in typekit.__all__}
-
-    assert set(star_names) == PUBLIC_NAMES
 
 
 def test_the_modules_hold_the_curried_combinators() -> None:

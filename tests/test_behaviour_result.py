@@ -110,13 +110,13 @@ def apply_result_tap_err(world: World) -> None:
 
 @then(parsers.parse("the outcome is Ok holding {value:d}"))
 def outcome_is_ok(world: World, value: int) -> None:
-    """Record an Ok holding the value."""
+    """Check that the outcome is an Ok holding the value."""
     assert world.outcome == Ok(value)
 
 
 @then(parsers.parse('the outcome is Err holding "{text}"'))
 def outcome_is_err(world: World, text: str) -> None:
-    """Record an Err holding the fault."""
+    """Check that the outcome is an Err holding the fault."""
     assert world.outcome == Err(text)
 
 

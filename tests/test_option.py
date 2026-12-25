@@ -28,7 +28,7 @@ def times_ten(number: int) -> int:
 
 
 def to_nothing(_number: int) -> Option[int]:
-    """Return a step that always finds nothing."""
+    """Find nothing: return None, the absent value, whatever number it is given."""
     return None
 
 

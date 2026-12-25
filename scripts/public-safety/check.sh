@@ -289,15 +289,12 @@ pull-request)
 	fi
 	;;
 
-main)
+# The first case has already exited 2 for an unset or unknown surface, so only main can reach this default arm.
+*)
 	args+=(--text "$(current_ref || true)" --text "$(git log -1 --format=%B HEAD)")
 	run_leaf ref || exit $?
 	add_tracked_tree
 	run_leaf baseline || exit $?
-	;;
-*)
-	printf '[public-safety] blocked scan-error unknown surface %s\n' "${surface}" >&2
-	exit 2
 	;;
 esac
 

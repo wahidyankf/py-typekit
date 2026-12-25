@@ -7,16 +7,25 @@ package, not the source tree, satisfies every behaviour.
 """
 
 import os
+import re
 import subprocess
 import sys
 import sysconfig
+from collections import Counter
 from pathlib import Path
 
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 UNIT_TESTS = REPO_ROOT / "tests"
+FEATURES = REPO_ROOT / "specs" / "behaviours"
 TIMEOUT_SECONDS = 600
+# pytest-bdd's gherkin terminal reporter prints "Scenario: <name> <STATUS>" for each scenario run.
+REPORTED_PASS = re.compile(r"^\s*Scenario: (?P<name>.+) PASSED$", re.MULTILINE)
+# The final pytest summary line, such as "===== 12 passed in 0.05s =====", with its counts in one group.
+SUMMARY = re.compile(r"^=+ (?P<counts>[^=]+?) in .*=+$", re.MULTILINE)
+FEATURE_SCENARIO = re.compile(r"\s*Scenario:\s*(?P<name>\S.*?)\s*")
+FEATURE_OUTLINE = re.compile(r"\s*Scenario (?:Outline|Template):.*")
 
 
 def _child_environment() -> dict[str, str]:
@@ -74,9 +83,30 @@ def installed_python(tmp_path_factory: pytest.TempPathFactory) -> Path:
     return python
 
 
-def test_the_unit_behaviour_bindings_pass_against_the_installed_wheel(installed_python: Path, tmp_path: Path) -> None:
-    """Every unit behaviour binding passes with the installed wheel's interpreter, from outside the repository."""
-    _run(
+def corpus_scenario_names() -> list[str]:
+    """List every scenario name in specs/behaviours, once per scenario, and refuse a Scenario Outline loudly."""
+    names: list[str] = []
+    for feature in sorted(FEATURES.glob("*.feature")):
+        for line in feature.read_text(encoding="utf-8").splitlines():
+            if FEATURE_OUTLINE.fullmatch(line):
+                pytest.fail(
+                    f"{feature.name} holds a Scenario Outline, which this check does not count; use plain scenarios"
+                )
+            scenario = FEATURE_SCENARIO.fullmatch(line)
+            if scenario:
+                names.append(scenario.group("name"))
+    assert names, f"no scenario found under {FEATURES}"
+    return names
+
+
+def test_every_scenario_passes_in_the_installed_wheel_run(installed_python: Path, tmp_path: Path) -> None:
+    """Each scenario in specs/behaviours passes once in the installed wheel's run of the unit bindings.
+
+    A scenario that is skipped, xfailed, or deselected, or that is bound only outside tests/test_behaviour_*.py, has no
+    passing run here. Then the run's count or its passed names differ from the corpus, and this test fails.
+    """
+    corpus = corpus_scenario_names()
+    completed = _run(
         [
             str(installed_python),
             "-I",
@@ -84,8 +114,20 @@ def test_the_unit_behaviour_bindings_pass_against_the_installed_wheel(installed_
             "pytest",
             "-p",
             "no:cacheprovider",
-            "-q",
+            "-v",
+            "--color=no",
+            "--gherkin-terminal-reporter",
             *map(str, sorted(UNIT_TESTS.glob("test_behaviour_*.py"))),
         ],
         tmp_path,
     )
+    summaries = SUMMARY.findall(completed.stdout)
+    assert summaries, f"pytest printed no summary line:\n{completed.stdout}"
+    assert summaries[-1] == f"{len(corpus)} passed", (
+        f"expected exactly {len(corpus)} passed and nothing skipped, xfailed, or deselected, got {summaries[-1]!r}"
+    )
+    passed = [match.group("name") for match in REPORTED_PASS.finditer(completed.stdout)]
+    missing = sorted((Counter(corpus) - Counter(passed)).elements())
+    extra = sorted((Counter(passed) - Counter(corpus)).elements())
+    assert not missing, f"scenarios with no passing run: {missing}"
+    assert not extra, f"passing runs with no corpus scenario: {extra}"

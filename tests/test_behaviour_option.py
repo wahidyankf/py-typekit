@@ -86,25 +86,25 @@ def apply_ok_or(world: World, error: str) -> None:
 
 @then("the outcome is absent")
 def outcome_is_absent(world: World) -> None:
-    """Record absence, None."""
+    """Check that the outcome is absent, None."""
     assert world.outcome is None
 
 
 @then(parsers.parse("the outcome is Some holding {value:d}"))
 def outcome_is_some(world: World, value: int) -> None:
-    """Record a Some holding the value."""
+    """Check that the outcome is a Some holding the value."""
     assert world.outcome == Some(value)
 
 
 @then(parsers.parse("the outcome is Ok holding {value:d}"))
 def outcome_is_ok(world: World, value: int) -> None:
-    """Record an Ok holding the value."""
+    """Check that the outcome is an Ok holding the value."""
     assert world.outcome == Ok(value)
 
 
 @then(parsers.parse('the outcome is Err holding "{text}"'))
 def outcome_is_err(world: World, text: str) -> None:
-    """Record an Err holding the fault."""
+    """Check that the outcome is an Err holding the fault."""
     assert world.outcome == Err(text)
 
 

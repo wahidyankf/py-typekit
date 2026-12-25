@@ -35,7 +35,7 @@ def append(letter: str) -> Callable[[str], str]:
 
 @given(parsers.parse('the text "{text}"'))
 def text_is(world: World, text: str) -> None:
-    """Return the text the pipe starts from."""
+    """Set the text that the pipe starts from."""
     world.text = text
 
 
@@ -58,7 +58,7 @@ def pipe_nine_stages(world: World) -> None:
 
 @then(parsers.parse('the outcome is "{text}"'))
 def outcome_is_text(world: World, text: str) -> None:
-    """Record the text as the outcome."""
+    """Check that the outcome is the text."""
     assert world.outcome == text
 
 

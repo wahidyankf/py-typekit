@@ -24,7 +24,7 @@ PUBLIC_NAMES = {
 
 @given("the typekit package is imported")
 def package_is_imported() -> None:
-    """Import the package at the top of this module, so there is nothing more to set up."""
+    """Do nothing: the package is imported at the top of this module, so this step needs no setup."""
 
 
 @then("the package lists exactly the ten public names")
