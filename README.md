@@ -108,10 +108,12 @@ Every Python block in this README and in `docs/` is type-checked under strict Py
 The test levels and the pull-request gate each run with one command:
 
 ```text
-pnpm run test:quick                       # unit tests, with the coverage report
-pnpm run test:integration                 # integration tests
-pnpm run test:e2e                         # end-to-end tests
+pnpm run test:quick                       # typecheck, lint, unit tests with coverage, behaviour coverage
+pnpm run test:unit                        # unit tests, with the coverage report
+pnpm run test:integration                 # integration tests, including the installed-wheel run
 pnpm run test:behaviour:coverage          # behaviour coverage
+pnpm run typecheck                        # pyright, strict
+pnpm run lint                             # oxlint, ruff format check, ruff check
 uv run pytest                             # all tests, no coverage
 ./rhino gate run --surface pull-request   # every gate the pull-request check runs
 ```
@@ -128,9 +130,9 @@ closed while the engineering patterns stabilize. Forks remain welcome under the 
 ## Related repositories
 
 py-typekit is one of eight **`ose-projects`** repositories, with `hippo`, `ose-public`, `rhino`, `ose-rules`, `ex-bdd`,
-and [`ose-private`](https://github.com/wahidyankf/ose-private) (Private). The label is navigation only: each is
-versioned and released on its own. See [project context](docs/README.md#project-context) for each one's link and
-relationship.
+[`ose-private`](https://github.com/wahidyankf/ose-private) (Private), and
+[`super-agent`](https://github.com/wahidyankf/super-agent). The label is navigation only: each is versioned and released
+on its own. See [project context](docs/README.md#project-context) for each one's link and relationship.
 
 ## License
 

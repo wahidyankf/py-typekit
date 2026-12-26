@@ -1,3 +1,4 @@
+# Copyright (c) 2026 wahidyankf
 """``typekit.result``: a failure is a value the caller must handle, never an exception it might miss.
 
 A fallible function returns ``Result[T, E]``: ``Ok`` with its value, or ``Err`` with a named fault. The caller takes it
@@ -31,63 +32,60 @@ class Ok[T]:
 
     def __init__(self, value: T) -> None:
         """Hold the success's value."""
-
         object.__setattr__(self, "_value", value)
 
     @property
     def value(self) -> T:
         """The success's value."""
-
         return self._value
 
     @property
     def _content(self) -> object:
         """The held value, typed without ``T`` so another ``Ok`` can be compared with it."""
-
         return self._value
 
     def map[U](self, transform: Callable[[T], U]) -> Ok[U]:
-        """The value, transformed."""
-
+        """Transform the value."""
         return Ok(transform(self._value))
 
     def map_err(self, transform: Callable[[Never], object]) -> Ok[T]:
-        """This success, unchanged: there is no fault to transform."""
-
+        """Return this success, unchanged: there is no fault to transform."""
         return self
 
     def flat_map[U, F](self, step: Callable[[T], Result[U, F]]) -> Result[U, F]:
-        """What the next fallible step makes of the value."""
-
+        """Return what the next fallible step makes of the value."""
         return step(self._value)
 
     def flat_map_err(self, step: Callable[[Never], object]) -> Ok[T]:
-        """This success, unchanged: there is no fault to recover from."""
-
+        """Return this success, unchanged: there is no fault to recover from."""
         return self
 
     def tap(self, action: Callable[[T], object]) -> Ok[T]:
-        """This success, unchanged, once ``action`` has seen its value."""
-
+        """Return this success, unchanged, once ``action`` has seen its value."""
         action(self._value)
 
         return self
 
     def tap_err(self, action: Callable[[Never], object]) -> Ok[T]:
-        """This success, unchanged: there is no fault to see."""
-
+        """Return this success, unchanged: there is no fault to see."""
         return self
 
     def __setattr__(self, name: str, value: Never) -> Never:
-        raise FrozenInstanceError(f"cannot assign to field {name!r}")
+        """Refuse every assignment: a success is immutable."""
+        msg = f"cannot assign to field {name!r}"
+        raise FrozenInstanceError(msg)
 
     def __delattr__(self, name: str) -> Never:
-        raise FrozenInstanceError(f"cannot delete field {name!r}")
+        """Refuse every deletion: a success is immutable."""
+        msg = f"cannot delete field {name!r}"
+        raise FrozenInstanceError(msg)
 
     def __eq__(self, other: object) -> bool:
+        """Compare equal to another ``Ok`` that holds an equal value."""
         return isinstance(other, Ok) and self._content == other._content
 
     def __repr__(self) -> str:
+        """Show the held value as ``Ok(value)``."""
         return f"Ok({self._value!r})"
 
 
@@ -101,63 +99,60 @@ class Err[E]:
 
     def __init__(self, error: E) -> None:
         """Hold the failure's fault."""
-
         object.__setattr__(self, "_error", error)
 
     @property
     def error(self) -> E:
         """The failure's fault."""
-
         return self._error
 
     @property
     def _content(self) -> object:
         """The held fault, typed without ``E`` so another ``Err`` can be compared with it."""
-
         return self._error
 
     def map(self, transform: Callable[[Never], object]) -> Err[E]:
-        """This failure, unchanged: there is no value to transform."""
-
+        """Return this failure, unchanged: there is no value to transform."""
         return self
 
     def map_err[F](self, transform: Callable[[E], F]) -> Err[F]:
-        """The fault, transformed."""
-
+        """Transform the fault."""
         return Err(transform(self._error))
 
     def flat_map(self, step: Callable[[Never], object]) -> Err[E]:
-        """This failure, unchanged: the next step does not run."""
-
+        """Return this failure, unchanged: the next step does not run."""
         return self
 
     def flat_map_err[U, F](self, step: Callable[[E], Result[U, F]]) -> Result[U, F]:
-        """What the recovering step makes of the fault."""
-
+        """Return what the recovering step makes of the fault."""
         return step(self._error)
 
     def tap(self, action: Callable[[Never], object]) -> Err[E]:
-        """This failure, unchanged: there is no value to see."""
-
+        """Return this failure, unchanged: there is no value to see."""
         return self
 
     def tap_err(self, action: Callable[[E], object]) -> Err[E]:
-        """This failure, unchanged, once ``action`` has seen its fault."""
-
+        """Return this failure, unchanged, once ``action`` has seen its fault."""
         action(self._error)
 
         return self
 
     def __setattr__(self, name: str, value: Never) -> Never:
-        raise FrozenInstanceError(f"cannot assign to field {name!r}")
+        """Refuse every assignment: a failure is immutable."""
+        msg = f"cannot assign to field {name!r}"
+        raise FrozenInstanceError(msg)
 
     def __delattr__(self, name: str) -> Never:
-        raise FrozenInstanceError(f"cannot delete field {name!r}")
+        """Refuse every deletion: a failure is immutable."""
+        msg = f"cannot delete field {name!r}"
+        raise FrozenInstanceError(msg)
 
     def __eq__(self, other: object) -> bool:
+        """Compare equal to another ``Err`` that holds an equal value."""
         return isinstance(other, Err) and self._content == other._content
 
     def __repr__(self) -> str:
+        """Show the held value as ``Err(value)``."""
         return f"Err({self._error!r})"
 
 
@@ -165,7 +160,7 @@ type Result[T, E] = Ok[T] | Err[E]
 
 
 def map[T, U, E](f: Callable[[T], U], /) -> Callable[[Result[T, E]], Result[U, E]]:
-    """A function that transforms a success's value with ``f`` and passes a failure on, like ``Result.map``."""
+    """Return a function that transforms a success's value with ``f`` and passes a failure on, like ``Result.map``."""
 
     def apply(result: Result[T, E]) -> Result[U, E]:
         return result.map(f)
@@ -174,7 +169,7 @@ def map[T, U, E](f: Callable[[T], U], /) -> Callable[[Result[T, E]], Result[U, E
 
 
 def map_err[T, E, F](f: Callable[[E], F], /) -> Callable[[Result[T, E]], Result[T, F]]:
-    """A function that transforms a failure's fault with ``f`` and passes a success on, like ``Result.map_err``."""
+    """Return a function that maps a failure's fault with ``f`` and passes a success on, like ``Result.map_err``."""
 
     def apply(result: Result[T, E]) -> Result[T, F]:
         return result.map_err(f)
@@ -183,7 +178,7 @@ def map_err[T, E, F](f: Callable[[E], F], /) -> Callable[[Result[T, E]], Result[
 
 
 def flat_map[T, U, E](f: Callable[[T], Result[U, E]], /) -> Callable[[Result[T, E]], Result[U, E]]:
-    """A function that continues a success with the fallible step ``f``, like ``Result.flat_map``."""
+    """Return a function that continues a success with the fallible step ``f``, like ``Result.flat_map``."""
 
     def apply(result: Result[T, E]) -> Result[U, E]:
         return result.flat_map(f)
@@ -192,7 +187,7 @@ def flat_map[T, U, E](f: Callable[[T], Result[U, E]], /) -> Callable[[Result[T, 
 
 
 def flat_map_err[T, E, F](f: Callable[[E], Result[T, F]], /) -> Callable[[Result[T, E]], Result[T, F]]:
-    """A function that recovers a failure with the fallible step ``f``, like ``Result.flat_map_err``."""
+    """Return a function that recovers a failure with the fallible step ``f``, like ``Result.flat_map_err``."""
 
     def apply(result: Result[T, E]) -> Result[T, F]:
         return result.flat_map_err(f)
@@ -201,7 +196,7 @@ def flat_map_err[T, E, F](f: Callable[[E], Result[T, F]], /) -> Callable[[Result
 
 
 def tap[T, E](f: Callable[[T], object], /) -> Callable[[Result[T, E]], Result[T, E]]:
-    """A function that shows a success's value to ``f`` and returns the result unchanged, like ``Result.tap``.
+    """Return a function that shows a success's value to ``f`` and returns the result unchanged, like ``Result.tap``.
 
     ``f`` runs for its effect, once per success it receives; a failure passes through without calling it.
     """
@@ -213,7 +208,7 @@ def tap[T, E](f: Callable[[T], object], /) -> Callable[[Result[T, E]], Result[T,
 
 
 def tap_err[T, E](f: Callable[[E], object], /) -> Callable[[Result[T, E]], Result[T, E]]:
-    """A function that shows a failure's fault to ``f`` and returns the result unchanged, like ``Result.tap_err``.
+    """Return a function that shows a failure's fault to ``f`` and returns the result, like ``Result.tap_err``.
 
     ``f`` runs for its effect, once per failure it receives; a success passes through without calling it.
     """

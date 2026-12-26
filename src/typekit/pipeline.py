@@ -1,3 +1,4 @@
+# Copyright (c) 2026 wahidyankf
 """``typekit.pipeline``: ``pipe`` chains functions left to right, each one's result the next one's argument.
 
 ``pipe(value, f1, f2)`` is ``f2(f1(value))`` written in the order it runs. It takes one to nine functions, each typed
@@ -21,7 +22,6 @@ def pipe(value: object, /, *functions: Callable[..., object]) -> object:
     raises propagates and the later functions do not run. The signature accepts one to nine functions; the
     implementation applies however many it is given.
     """
-
     for function in functions:
         value = function(value)
 

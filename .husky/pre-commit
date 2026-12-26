@@ -6,6 +6,6 @@
 set -euo pipefail
 root=$(git rev-parse --show-toplevel)
 # The hook exports the project's own tools from the real repository: the gate's snapshot lacks them.
-export PATH="$root/node_modules/.bin:$root/.venv/bin:$PATH"
+export PATH="${root}/node_modules/.bin:${root}/.venv/bin:${PATH}"
 
 exec ./rhino gate run --surface pre-commit

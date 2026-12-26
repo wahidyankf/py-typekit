@@ -1,3 +1,4 @@
+# Copyright (c) 2026 wahidyankf
 """Tests for the managed CI Node retirement helper, run only against a fake home, image, and mise."""
 
 from __future__ import annotations
@@ -91,6 +92,7 @@ class Retirement(unittest.TestCase):
             cwd=self.home,
             env=env,
             capture_output=True,
+            check=False,
             text=True,
         )
 
@@ -243,7 +245,7 @@ class Retirement(unittest.TestCase):
         self.write_mise('ln -s /bin/sh "$MISE_SHIMS/npm"')
         self.env["MISE_SHIMS"] = str(shims)
         assert self.run_script().returncode != 0
-        assert os.readlink(shims / "npm") == "/bin/sh"
+        assert (shims / "npm").readlink() == Path("/bin/sh")
         assert (self.image / ".ci-npm-retirement-pending").is_dir()
 
     def test_xdg_data_directory_is_supported(self) -> None:

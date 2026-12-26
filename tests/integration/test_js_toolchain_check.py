@@ -1,3 +1,4 @@
+# Copyright (c) 2026 wahidyankf
 """Integration check for scripts/check-js-toolchain.mjs: an oxlint rule with options needs a reason above it."""
 
 import os
@@ -33,12 +34,11 @@ WITH_REASON = """{
 
 
 def _repo_node() -> str:
-    """The node binary the repository resolves from its own root, so the check runs under the pinned Node.
+    """Resolve the node binary the repository finds from its own root, so the check runs under the pinned Node.
 
     A version manager's shim picks node per project and may have none outside one, so the check runs from a temporary
     directory by this absolute path instead of a bare name.
     """
-
     completed = subprocess.run(
         ["node", "-p", "process.execPath"], cwd=REPO_ROOT, capture_output=True, text=True, check=True, timeout=600
     )
@@ -47,7 +47,6 @@ def _repo_node() -> str:
 
 def _run_check(tmp_path: Path, oxlintrc: str) -> subprocess.CompletedProcess[str]:
     """Run the check over a temporary tracked tree whose only interesting file is .oxlintrc.json."""
-
     (tmp_path / "scripts").mkdir()
     shutil.copy2(CHECK_SCRIPT, tmp_path / "scripts" / "check-js-toolchain.mjs")
     # The checker imports js-yaml, so the fixture links the repository's installed copy for Node to resolve.
@@ -103,17 +102,16 @@ def _run_check(tmp_path: Path, oxlintrc: str) -> subprocess.CompletedProcess[str
 
 
 def _rule_line(oxlintrc: str) -> int:
-    """The one-based line of the rule that carries the options object."""
-
+    """Return the one-based line of the rule that carries the options object."""
     for number, line in enumerate(oxlintrc.split("\n"), start=1):
         if "eslint/no-magic-numbers" in line:
             return number
-    raise AssertionError("the fixture names no rule")
+    msg = "the fixture names no rule"
+    raise AssertionError(msg)
 
 
 def test_an_options_object_without_a_reason_fails_the_check(tmp_path: Path) -> None:
     """A configured rule with no reason comment directly above it fails rule 13."""
-
     completed = _run_check(tmp_path, WITHOUT_REASON)
 
     expected = f"rule 13: .oxlintrc.json:{_rule_line(WITHOUT_REASON)} has no one-line reason directly above it"
@@ -123,7 +121,6 @@ def test_an_options_object_without_a_reason_fails_the_check(tmp_path: Path) -> N
 
 def test_an_options_object_with_a_reason_passes_rule_13(tmp_path: Path) -> None:
     """The same configured rule with a reason comment above it raises no rule 13 finding."""
-
     completed = _run_check(tmp_path, WITH_REASON)
 
     assert "rule 13" not in completed.stderr, completed.stderr
@@ -164,7 +161,6 @@ ARRAY_OF_OBJECTS_OPTION = """{
 
 def test_an_object_form_jsplugins_entry_is_not_a_rule(tmp_path: Path) -> None:
     """A jsPlugins array of objects is plugin configuration, so it needs no rule 13 reason."""
-
     completed = _run_check(tmp_path, OBJECT_FORM_PLUGIN)
 
     assert "rule 13" not in completed.stderr, completed.stderr
@@ -172,7 +168,6 @@ def test_an_object_form_jsplugins_entry_is_not_a_rule(tmp_path: Path) -> None:
 
 def test_a_rule_option_holding_an_array_of_objects_is_not_a_rule(tmp_path: Path) -> None:
     """A nested option array inside a rule that has its reason raises no rule 13 finding."""
-
     completed = _run_check(tmp_path, ARRAY_OF_OBJECTS_OPTION)
 
     assert "rule 13" not in completed.stderr, completed.stderr
@@ -209,10 +204,9 @@ OVERRIDE_WITH_REASON = """{
     ids=["without-reason", "with-reason"],
 )
 def test_an_options_rule_under_an_overrides_entry_needs_a_reason(
-    tmp_path: Path, oxlintrc: str, has_reason: bool
+    tmp_path: Path, oxlintrc: str, *, has_reason: bool
 ) -> None:
     """A rule inside an overrides entry's rules is a rule, so its options need the reason a top-level rule needs."""
-
     completed = _run_check(tmp_path, oxlintrc)
 
     if has_reason:

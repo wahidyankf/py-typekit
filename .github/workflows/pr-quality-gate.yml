@@ -5,20 +5,22 @@ name: PR Quality Gate
 # hook can be skipped and a hosted check cannot.
 #
 # Every job runs registry entries through the same pinned RHINO, and no job copies
-# a gate's command. Pull-request entries are split across four jobs. Each job names
-# its entries with --entry, and together they cover all 31 pull-request entries
+# a gate's command. Pull-request entries are split across five jobs. Each job names
+# its entries with --entry, and together they cover all 39 pull-request entries
 # exactly once:
 #
 #   unit-tests       tests, coverage
 #   commit-messages  public-safety-range, public-safety-message
 #   checks           commit-message, public-safety, format-check, js-lint,
-#                    js-typecheck, js-audit, js-toolchain,
-#                    markdown-line-length, markdownlint, ruff-format, ruff-lint, pyright,
-#                    doc-snippets, repo-config, gate-registry,
-#                    word-budget, internal-links, mermaid, md-naming,
-#                    directory-map, wheel-check,
-#                    public-safety-tests, behaviour-coverage, test-integration,
-#                    tracked-paths, tracked-paths-tests
+#                    js-typecheck, js-audit, js-toolchain, markdown-line-length,
+#                    markdownlint, ruff-format, ruff-lint, pyright, doc-snippets,
+#                    repo-config, gate-registry, gate-wiring, word-budget,
+#                    internal-links, mermaid, md-naming, md-frontmatter,
+#                    md-heading-hierarchy, readme-index, directory-map, wheel-check,
+#                    public-safety-tests, behaviour-coverage, tracked-paths,
+#                    tracked-paths-tests, pip-audit, semgrep, semgrep-rule-tests,
+#                    shellcheck
+#   test-integration integration tests, in their own job
 #   verify-clean     format-staged, then fails if the replay changed any file
 #
 # A push to main runs main-gate instead. It runs `--surface main`, which runs every
@@ -57,7 +59,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
-      # Node and pnpm come from .mise.toml, which pins one patch release, so a runner's image cannot move the tools.
+      # Node, pnpm, Python, and shellcheck come from .mise.toml, which pins one release of each, so a runner's image cannot
+      # move the tools.
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.6
@@ -70,15 +73,10 @@ jobs:
       # Installs from the lock file and skips lifecycle scripts, so the hook installer does not run on a CI runner.
       - run: pnpm install --frozen-lockfile --ignore-scripts
 
-      # The interpreter and uv are pinned to the versions the dev dependencies were locked with.
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: "3.14.7"
-
       - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
         with:
-          version: 0.12.16
-          checksum: 8e5c6e5523dffc2dcf615bd995554c84c9feb4e577808a3fb8698a639d3f8d9c
+          version: 0.13.1
+          checksum: eadd9d27c134ab5ac1ffd4473b97a741407f3ea238288f03121fc4deddf90220
 
       - run: uv sync --locked
 
@@ -116,7 +114,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
-      # Node and pnpm come from .mise.toml, which pins one patch release, so a runner's image cannot move the tools.
+      # Node, pnpm, Python, and shellcheck come from .mise.toml, which pins one release of each, so a runner's image cannot
+      # move the tools.
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.6
@@ -129,15 +128,10 @@ jobs:
       # Installs from the lock file and skips lifecycle scripts, so the hook installer does not run on a CI runner.
       - run: pnpm install --frozen-lockfile --ignore-scripts
 
-      # The interpreter and uv are pinned to the versions the dev dependencies were locked with.
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: "3.14.7"
-
       - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
         with:
-          version: 0.12.16
-          checksum: 8e5c6e5523dffc2dcf615bd995554c84c9feb4e577808a3fb8698a639d3f8d9c
+          version: 0.13.1
+          checksum: eadd9d27c134ab5ac1ffd4473b97a741407f3ea238288f03121fc4deddf90220
 
       - run: uv sync --locked
 
@@ -175,7 +169,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
-      # Node and pnpm come from .mise.toml, which pins one patch release, so a runner's image cannot move the tools.
+      # Node, pnpm, Python, and shellcheck come from .mise.toml, which pins one release of each, so a runner's image cannot
+      # move the tools.
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.6
@@ -188,15 +183,10 @@ jobs:
       # Installs from the lock file and skips lifecycle scripts, so the hook installer does not run on a CI runner.
       - run: pnpm install --frozen-lockfile --ignore-scripts
 
-      # The interpreter and uv are pinned to the versions the dev dependencies were locked with.
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: "3.14.7"
-
       - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
         with:
-          version: 0.12.16
-          checksum: 8e5c6e5523dffc2dcf615bd995554c84c9feb4e577808a3fb8698a639d3f8d9c
+          version: 0.13.1
+          checksum: eadd9d27c134ab5ac1ffd4473b97a741407f3ea238288f03121fc4deddf90220
 
       - run: uv sync --locked
 
@@ -219,16 +209,70 @@ jobs:
         run: |
           set -eu
           ./rhino gate run --surface pull-request \
-            --entry commit-message --entry public-safety --entry format-check \
-            --entry js-lint --entry js-typecheck --entry js-audit --entry js-toolchain \
-            --entry markdown-line-length --entry markdownlint --entry ruff-format --entry ruff-lint \
-            --entry pyright --entry doc-snippets --entry repo-config \
-            --entry gate-registry --entry word-budget \
-            --entry internal-links --entry mermaid --entry md-naming \
-            --entry directory-map \
-            --entry wheel-check --entry public-safety-tests \
-            --entry behaviour-coverage --entry test-integration \
-            --entry tracked-paths --entry tracked-paths-tests \
+            --entry commit-message --entry public-safety --entry format-check --entry js-lint \
+            --entry js-typecheck --entry js-audit --entry js-toolchain --entry markdown-line-length \
+            --entry markdownlint --entry ruff-format --entry ruff-lint --entry pyright \
+            --entry doc-snippets --entry repo-config --entry gate-registry --entry gate-wiring \
+            --entry word-budget --entry internal-links --entry mermaid --entry md-naming \
+            --entry md-frontmatter --entry md-heading-hierarchy --entry readme-index --entry directory-map \
+            --entry wheel-check --entry public-safety-tests --entry behaviour-coverage --entry tracked-paths \
+            --entry tracked-paths-tests --entry pip-audit --entry semgrep --entry semgrep-rule-tests \
+            --entry shellcheck \
+            --base "${BASE_SHA}" --head "${HEAD_SHA}"
+
+  test-integration:
+    name: test-integration
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # Range gates read the base and head commits, so the history must be here.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+
+      # Node, pnpm, Python, and shellcheck come from .mise.toml, which pins one release of each, so a runner's image cannot
+      # move the tools.
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.6
+
+      # The bundled npm and npx are not in the pnpm lockfile, so pnpm audit cannot see them. Retire them from the
+      # managed Node image before the install, so the install runs with no unaudited launcher on the path.
+      - name: Retire bundled npm from managed Node
+        run: python3 -I -B scripts/retire-ci-node-npm.py "$(command -v mise)"
+
+      # Installs from the lock file and skips lifecycle scripts, so the hook installer does not run on a CI runner.
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+        with:
+          version: 0.13.1
+          checksum: eadd9d27c134ab5ac1ffd4473b97a741407f3ea238288f03121fc4deddf90220
+
+      - run: uv sync --locked
+
+      # Proves the pin resolves and verifies on a runner with an empty cache,
+      # which is the state every adopter starts from. A failure here is a broken
+      # pin rather than a failing gate, and the two deserve different names.
+      - name: Pinned RHINO bootstrap
+        run: |
+          set -eu
+          # The runner's cache is empty, which is the state every adopter starts
+          # from. The wrapper refuses on a digest or identity mismatch, so
+          # reaching this comparison at all already means both verified.
+          pinned=$(sed -n 's/^version=//p' rhino.lock)
+          test "$(./rhino version)" = "${pinned%%-*}"
+
+      - name: Run the integration tests
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          ./rhino gate run --surface pull-request \
+            --entry test-integration \
             --base "${BASE_SHA}" --head "${HEAD_SHA}"
 
   verify-clean:
@@ -243,7 +287,8 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           fetch-depth: 0
 
-      # Node and pnpm come from .mise.toml, which pins one patch release, so a runner's image cannot move the tools.
+      # Node, pnpm, Python, and shellcheck come from .mise.toml, which pins one release of each, so a runner's image cannot
+      # move the tools.
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.6
@@ -256,15 +301,10 @@ jobs:
       # Installs from the lock file and skips lifecycle scripts, so the hook installer does not run on a CI runner.
       - run: pnpm install --frozen-lockfile --ignore-scripts
 
-      # The interpreter and uv are pinned to the versions the dev dependencies were locked with.
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: "3.14.7"
-
       - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
         with:
-          version: 0.12.16
-          checksum: 8e5c6e5523dffc2dcf615bd995554c84c9feb4e577808a3fb8698a639d3f8d9c
+          version: 0.13.1
+          checksum: eadd9d27c134ab5ac1ffd4473b97a741407f3ea238288f03121fc4deddf90220
 
       - run: uv sync --locked
 
@@ -306,8 +346,8 @@ jobs:
           # Range gates read the base and head commits, so the history must be here.
           ref: ${{ github.sha }}
           fetch-depth: 0
-
-      # Node and pnpm come from .mise.toml, which pins one patch release, so a runner's image cannot move the tools.
+      # Node, pnpm, Python, and shellcheck come from .mise.toml, which pins one release of each, so a runner's image cannot
+      # move the tools.
       - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
         with:
           version: 2026.12.6
@@ -320,15 +360,10 @@ jobs:
       # Installs from the lock file and skips lifecycle scripts, so the hook installer does not run on a CI runner.
       - run: pnpm install --frozen-lockfile --ignore-scripts
 
-      # The interpreter and uv are pinned to the versions the dev dependencies were locked with.
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
-        with:
-          python-version: "3.14.7"
-
       - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
         with:
-          version: 0.12.16
-          checksum: 8e5c6e5523dffc2dcf615bd995554c84c9feb4e577808a3fb8698a639d3f8d9c
+          version: 0.13.1
+          checksum: eadd9d27c134ab5ac1ffd4473b97a741407f3ea238288f03121fc4deddf90220
 
       - run: uv sync --locked
 
@@ -351,7 +386,15 @@ jobs:
     name: quality-gate
     # The single required status check. A job that the event does not run is skipped,
     # so the script below reads only the jobs that apply to this event.
-    needs: [unit-tests, commit-messages, checks, verify-clean, main-gate]
+    needs:
+      [
+        unit-tests,
+        commit-messages,
+        checks,
+        test-integration,
+        verify-clean,
+        main-gate,
+      ]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -362,12 +405,13 @@ jobs:
           UNIT_TESTS: ${{ needs.unit-tests.result }}
           COMMIT_MESSAGES: ${{ needs.commit-messages.result }}
           CHECKS: ${{ needs.checks.result }}
+          TEST_INTEGRATION: ${{ needs.test-integration.result }}
           VERIFY_CLEAN: ${{ needs.verify-clean.result }}
           MAIN_GATE: ${{ needs.main-gate.result }}
         run: |
           set -eu
           if [ "${EVENT_NAME}" = "pull_request" ]; then
-            results="${UNIT_TESTS} ${COMMIT_MESSAGES} ${CHECKS} ${VERIFY_CLEAN}"
+            results="${UNIT_TESTS} ${COMMIT_MESSAGES} ${CHECKS} ${TEST_INTEGRATION} ${VERIFY_CLEAN}"
           else
             results="${MAIN_GATE}"
           fi

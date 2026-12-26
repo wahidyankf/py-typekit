@@ -1,3 +1,4 @@
+# Copyright (c) 2026 wahidyankf
 """Typed functional primitives, checked by strict Pyright.
 
 ``Result`` (``Ok[T] | Err[E]``) and ``Option`` (``Some[T] | None``) make a failure or an absence a value the caller

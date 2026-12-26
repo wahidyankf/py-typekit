@@ -9,16 +9,38 @@ dependencies = []
 
 [dependency-groups]
 dev = [
-    "coverage>=7.16",
-    "pyright>=1.1.414",
-    "pytest>=9.1",
-    "pytest-bdd>=9.0.1",
-    "ruff>=0.16.8",
+    "coverage==7.18.0",
+    "pip-audit==2.10.1",
+    "pyright==1.1.414",
+    "pytest==9.2.0",
+    "pytest-bdd==9.0.1",
+    "ruff==0.17.6",
+    "semgrep==1.182.0",
+    "uv-build==0.13.1",
 ]
 
 [build-system]
-requires = ["uv_build>=0.12.16,<0.13.0"]
+requires = ["uv_build==0.13.1"]
 build-backend = "uv_build"
+
+[tool.uv]
+# Pinned: the lock is resolved and read by this one uv release, and no dependency is younger than seven days.
+required-version = "==0.13.1"
+exclude-newer = "7 days"
+override-dependencies = [
+    "mcp==1.30.0",
+    "wcmatch==13.0.0",
+    "opentelemetry-api==1.45.2",
+    "opentelemetry-sdk==1.45.2",
+    "opentelemetry-exporter-otlp-proto-http==1.45.2",
+    "opentelemetry-exporter-otlp-proto-common==1.45.2",
+    "opentelemetry-proto==1.45.2",
+    "opentelemetry-semantic-conventions==0.66b2",
+    "opentelemetry-instrumentation==0.66b2",
+    "opentelemetry-instrumentation-requests==0.66b2",
+    "opentelemetry-instrumentation-threading==0.66b2",
+    "opentelemetry-util-http==0.66b2",
+]
 
 [tool.uv.build-backend]
 module-name = "typekit"
@@ -27,23 +49,63 @@ module-name = "typekit"
 minversion = "9.0"
 testpaths = ["tests"]
 addopts = ["--import-mode=importlib", "--strict-config", "--strict-markers", "-ra"]
-markers = ["integration-exempt: a scenario with no integration-level test, see specs/behaviours"]
+markers = [
+    "integration-exempt: a scenario with no integration-level test, see specs/behaviours",
+    "e2e-exempt: a scenario with no end-to-end-level test, see specs/behaviours",
+]
 xfail_strict = true
 
 [tool.ruff]
 line-length = 120
 target-version = "py314"
 src = ["src", "tests"]
+# A script run as a program and an integration test imported by path are not packages, so they need no package marker.
+namespace-packages = ["scripts", "tests/integration"]
 
 [tool.ruff.lint]
-select = ["E", "W", "F", "I", "N", "UP", "B", "C4", "SIM", "PT", "RUF", "D1", "TID"]
-ignore = ["D105"]
+select = ["ALL"]
+# Ruff reports these as incompatible with the formatter or with each other; the formatter's layout wins.
+ignore = [
+    # Conflicts with ruff format: the formatter owns the trailing comma of a multi-line call.
+    "COM812",
+    # D203 and D211 contradict each other; D211 (no blank line before a class docstring) is kept.
+    "D203",
+    # D212 and D213 contradict each other; D212 (summary on the first line) is kept.
+    "D213",
+]
+
+[tool.ruff.lint.flake8-builtins]
+# `map` is the public combinator name of the `result` and `option` modules, reached only through them (AC-52), so the
+# builtin is never shadowed for a consumer; renaming it would break the documented API.
+builtins-ignorelist = ["map"]
+
+[tool.ruff.lint.flake8-type-checking]
+# Public annotations must resolve at run time: inspect.signature and typing.get_type_hints evaluate them on Python 3.14,
+# so these modules stay imported at run time rather than under TYPE_CHECKING.
+exempt-modules = ["typing", "typing_extensions", "collections.abc"]
 
 [tool.ruff.lint.per-file-ignores]
-# Docstrings document the public API; a test is named as a sentence instead.
-"tests/**" = ["D1"]
+# pytest runs by rewriting assert statements, so an assert is the test's own check, not an unsafe construct (S101).
+"tests/**" = ["S101"]
+# The repository scripts run fixed tool commands (git, node, uv, mise) from literal argument lists, on purpose
+# (S603, S607).
+# Their hyphenated names are the ones the gates call, and a program is never imported, so N999 does not apply.
+"scripts/**" = ["S603", "S607", "N999"]
+# The integration tests run the same fixed tool commands from literal argument lists, on purpose (S603, S607).
+"tests/integration/**" = ["S603", "S607"]
+# The repository's test scripts assert with plain asserts, as the unit tests do.
+"scripts/test-*.py" = ["S101"]
+# pytest-bdd and pytest read a step's annotations at run time, so the behaviour bindings keep their annotation imports
+# at run time rather than under TYPE_CHECKING.
+"tests/integration/test_behaviour_*.py" = ["TC003"]
 # Only unit-test files are hermetic (C21); integration, e2e, and repository scripts may touch the machine by design.
 "!tests/test_*.py" = ["TID251"]
+# The failure-side methods take the same arguments as the success-side methods so each pair has one signature;
+# an argument one side ignores is unused by design.
+"src/typekit/result.py" = ["ARG002", "PLW1641"]
+# Defining __eq__ already makes Python set __hash__ to None, so these classes are unhashable at run time. Writing
+# __hash__ = None explicitly is rejected by strict Pyright as reportIncompatibleMethodOverride, so PLW1641 is ignored.
+"src/typekit/option.py" = ["PLW1641"]
 
 [tool.ruff.lint.flake8-tidy-imports.banned-api]
 # Unit tests are hermetic (C21): each entry bans one impure module or call from the unit layer.

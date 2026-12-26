@@ -1,3 +1,4 @@
+# Copyright (c) 2026 wahidyankf
 """Behaviour bindings for specs/behaviours/result.feature: each Result combinator acts on its own side."""
 
 from dataclasses import dataclass, field
@@ -20,47 +21,40 @@ class World:
 
 @pytest.fixture
 def world() -> World:
-    """A fresh world for each scenario."""
-
+    """Create a fresh world for each scenario."""
     return World()
 
 
 def subject_of(world: World) -> Result[int, str]:
-    """The subject that a Given step set."""
-
+    """Return the subject that a Given step set."""
     assert world.subject is not None, "a Given step must set the subject first"
 
     return world.subject
 
 
 def add_one(number: int) -> int:
-    """The number plus one."""
-
+    """Return the number plus one."""
     return number + 1
 
 
 def add_exclamation_mark(text: str) -> str:
-    """The text with an exclamation mark added."""
-
+    """Return the text with an exclamation mark added."""
     return text + "!"
 
 
 def double_into_ok(number: int) -> Result[int, str]:
-    """The number doubled, as a success."""
-
+    """Return the number doubled, as a success."""
     return Ok(number * 2)
 
 
-def recover_as_ok_zero(fault: str) -> Result[int, str]:
+def recover_as_ok_zero(_fault: str) -> Result[int, str]:
     """Any fault recovered as the success 0."""
-
     return Ok(0)
 
 
 @given(parsers.parse("an Ok holding {value:d}"))
 def ok_holding(world: World, value: int) -> None:
     """Set the subject to an Ok with the value."""
-
     world.subject = Ok(value)
     world.seen = []
 
@@ -68,7 +62,6 @@ def ok_holding(world: World, value: int) -> None:
 @given(parsers.parse('an Err holding "{text}"'))
 def err_holding(world: World, text: str) -> None:
     """Set the subject to an Err with the fault."""
-
     world.subject = Err(text)
     world.seen = []
 
@@ -76,84 +69,72 @@ def err_holding(world: World, text: str) -> None:
 @when("I map it with a function that adds 1")
 def map_add_one(world: World) -> None:
     """Map the subject with a function that adds one."""
-
     world.outcome = subject_of(world).map(add_one)
 
 
 @when("I flat map it with a step that doubles the value into an Ok")
 def flat_map_double(world: World) -> None:
     """Flat map the subject with a step that doubles the value into an Ok."""
-
     world.outcome = subject_of(world).flat_map(double_into_ok)
 
 
 @when("I tap it with a recording action")
 def tap_with_recorder(world: World) -> None:
     """Tap the subject's value with an action that records it."""
-
     world.outcome = subject_of(world).tap(world.seen.append)
 
 
 @when("I tap its fault with a recording action")
 def tap_err_with_recorder(world: World) -> None:
     """Tap the subject's fault with an action that records it."""
-
     world.outcome = subject_of(world).tap_err(world.seen.append)
 
 
 @when("I apply result map err with a function that adds an exclamation mark")
 def apply_result_map_err(world: World) -> None:
     """Apply the curried result.map_err to the subject."""
-
     world.outcome = result.map_err(add_exclamation_mark)(subject_of(world))
 
 
 @when("I apply result flat map err with a step that recovers as Ok 0")
 def apply_result_flat_map_err(world: World) -> None:
     """Apply the curried result.flat_map_err to the subject."""
-
     world.outcome = result.flat_map_err(recover_as_ok_zero)(subject_of(world))
 
 
 @when("I apply result tap err with a recording action")
 def apply_result_tap_err(world: World) -> None:
     """Apply the curried result.tap_err to the subject, recording the fault."""
-
     world.outcome = result.tap_err(world.seen.append)(subject_of(world))
 
 
 @then(parsers.parse("the outcome is Ok holding {value:d}"))
 def outcome_is_ok(world: World, value: int) -> None:
-    """The outcome is an Ok holding the value."""
-
+    """Check that the outcome is an Ok holding the value."""
     assert world.outcome == Ok(value)
 
 
 @then(parsers.parse('the outcome is Err holding "{text}"'))
 def outcome_is_err(world: World, text: str) -> None:
-    """The outcome is an Err holding the fault."""
-
+    """Check that the outcome is an Err holding the fault."""
     assert world.outcome == Err(text)
 
 
 @then(parsers.parse("the action saw {value:d}"))
 def action_saw_number(world: World, value: int) -> None:
-    """The action was called once, with the number."""
-
+    """Check that the action was called once, with the number."""
     assert world.seen == [value]
 
 
 @then(parsers.parse('the action saw "{text}"'))
 def action_saw_text(world: World, text: str) -> None:
-    """The action was called once, with the text."""
-
+    """Check that the action was called once, with the text."""
     assert world.seen == [text]
 
 
 @then("the action saw nothing")
 def action_saw_nothing(world: World) -> None:
-    """The action was never called."""
-
+    """Check that the action was never called."""
     assert world.seen == []
 
 

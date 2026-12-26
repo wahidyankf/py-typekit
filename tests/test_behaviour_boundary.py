@@ -1,3 +1,4 @@
+# Copyright (c) 2026 wahidyankf
 """Behaviour bindings for specs/behaviours/boundary.feature: attempt catches only the named exception types."""
 
 from collections.abc import Callable
@@ -23,22 +24,19 @@ class World:
 
 @pytest.fixture
 def world() -> World:
-    """A fresh world for each scenario."""
-
+    """Create a fresh world for each scenario."""
     return World()
 
 
 @given(parsers.parse("a call that returns {value:d}"))
 def call_returns(world: World, value: int) -> None:
-    """The call returns the number."""
-
+    """Set the call to return the number."""
     world.call = lambda: value
 
 
 @given(parsers.parse("a call that raises a {kind}"))
 def call_raises(world: World, kind: str) -> None:
-    """The call raises the named exception type, with the message bad."""
-
+    """Set the call to raise the named exception type, with the message bad."""
     error = EXCEPTION_TYPES[kind]("bad")
 
     def call() -> object:
@@ -49,26 +47,23 @@ def call_raises(world: World, kind: str) -> None:
 
 @when(parsers.parse("I attempt the call naming {kind}"))
 def attempt_the_call(world: World, kind: str) -> None:
-    """Run attempt on the call, naming the exception type, and keep any exception that escapes it."""
-
+    """Run attempt on the call, naming the exception type, and keep a ValueError or KeyError that escapes it."""
     assert world.call is not None, "a Given step must set the call first"
     try:
         world.outcome = attempt(world.call, EXCEPTION_TYPES[kind])
-    except Exception as caught:
+    except (ValueError, KeyError) as caught:
         world.raised = caught
 
 
 @then(parsers.parse("the outcome is Ok holding {value:d}"))
 def outcome_is_ok(world: World, value: int) -> None:
-    """The outcome is an Ok holding the value."""
-
+    """Check that the outcome is an Ok holding the value."""
     assert world.outcome == Ok(value)
 
 
 @then("the outcome is an Err holding that ValueError")
 def outcome_is_err_of_value_error(world: World) -> None:
-    """The outcome is an Err holding the ValueError that was raised."""
-
+    """Check that the outcome is an Err holding the ValueError that was raised."""
     match world.outcome:
         case Err(error=ValueError(args=("bad",))):
             return
@@ -78,8 +73,7 @@ def outcome_is_err_of_value_error(world: World) -> None:
 
 @then("the call error propagates as a KeyError")
 def call_error_propagates(world: World) -> None:
-    """The KeyError was not caught, so it reached the caller."""
-
+    """Check that the KeyError was not caught, so it reached the caller."""
     assert isinstance(world.raised, KeyError)
 
 

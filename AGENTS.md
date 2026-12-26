@@ -17,11 +17,12 @@ overloads in `pipeline.pyi`). `__all__` lists exactly ten names. Consumers reach
 ## Build and Test Commands
 
 ```text
-pnpm run test:quick                        # unit tests, with the coverage report
-pnpm run test:integration                  # integration tests
-pnpm run test:e2e                          # end-to-end tests
+pnpm run test:quick                        # typecheck, lint, unit tests, behaviour coverage
+pnpm run test:unit                         # unit tests, with the coverage report
+pnpm run test:integration                  # integration tests, including the installed-wheel run
 pnpm run test:behaviour:coverage           # behaviour coverage
-pnpm run lint                              # oxlint, strict, type-aware
+pnpm run typecheck                         # pyright, strict
+pnpm run lint                              # oxlint, ruff format check, ruff check
 pnpm run format:check                      # oxfmt, check only
 uv run pytest                              # all tests, no coverage
 ./rhino gate run --surface pull-request    # every gate the pull-request check runs
@@ -34,16 +35,16 @@ gate, its surfaces, and its rule.
 
 `pre-commit` formats staged files and refuses protected or machine-local paths. `pre-push` runs only the leak scan. The
 pull-request surface runs the tests, the 100% branch coverage floor, and the link, word, line-length, format, lint,
-type, audit, toolchain, and Mermaid checks.
+type, audit, shell, Semgrep, toolchain, and Mermaid checks.
 
 `./rhino` runs the RHINO release that `rhino.lock` pins, and it verifies that release before running. Exit `125` means
 the wrapper refused to run. This repository pins RHINO only: no HIPPO and no FERRET.
 
 ## Testing
 
-Work test-first: write a failing test, see it fail, make it pass, then refactor. The suite spans unit, integration, and
-end-to-end tests. Unit tests are hermetic. They do not touch the file system, the network, a process, the wall clock, or
-the environment, and ruff bans those APIs in the unit layer. Integration and end-to-end tests may touch the machine.
+Work test-first: write a failing test, see it fail, make it pass, then refactor. The suite spans unit and integration
+tests. Unit tests are hermetic. They do not touch the file system, the network, a process, the wall clock, or the
+environment, and ruff bans those APIs in the unit layer. Integration tests may touch the machine.
 
 Gherkin scenarios in `specs/behaviours/` are the behaviour corpus. pytest-bdd binds each scenario to its tests, and the
 behaviour coverage gate checks that binding.
@@ -53,9 +54,10 @@ runs in strict mode.
 
 ## Tooling Pins
 
-- Python 3.14.7 is pinned in `.python-version`. uv provisions the interpreter and the locked dev dependencies in
-  `uv.lock`: coverage, pyright, pytest, pytest-bdd, and ruff.
-- Node 24.24.0 and pnpm 12.29.0 are pinned in `.mise.toml`. `packageManager` in `package.json` pins pnpm too.
+- Python 3.14.11 is pinned in `.python-version` and `.mise.toml`. uv 0.13.1 installs the locked dev dependencies in
+  `uv.lock`: coverage, pyright, pytest, pytest-bdd, ruff, pip-audit, semgrep, and uv-build.
+- Node 24.24.0, pnpm 12.29.0, and ShellCheck 0.11.0 are pinned in `.mise.toml`. `packageManager` in `package.json` pins
+  pnpm too.
 - pnpm installs repository tooling only: oxfmt, oxlint, TypeScript, markdownlint-cli2, commitlint, and husky. Node is
   never part of the library, its wheel, or its Python dependencies.
 - RHINO is pinned in `rhino.lock`. Change a pin only in its own change, with its own verification.

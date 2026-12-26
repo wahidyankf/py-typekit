@@ -25,3 +25,5 @@ the builtin. The package declares no runtime dependency, requires Python 3.14 on
 - [`attempt`](./attempt.md) — the one place py-typekit catches an exception.
 - [`pipe`](./pipe.md) — left-to-right function application with one to nine typed stages.
 - [Gate inventory](./gate-inventory.md) — Every registry gate with its surfaces, command, and contract rule.
+- [Stack adoption record](./stack.md) — Each language, its pins, and each deviation from the stack standard.
+- [Security waivers](./security-waivers.md) — Each dependency override, with its reason; no audit waiver is active.

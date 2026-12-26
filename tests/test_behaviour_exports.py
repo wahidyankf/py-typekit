@@ -1,3 +1,4 @@
+# Copyright (c) 2026 wahidyankf
 """Behaviour binding for specs/behaviours/exports.feature: the package exports exactly its ten public names."""
 
 import inspect
@@ -23,21 +24,19 @@ PUBLIC_NAMES = {
 
 @given("the typekit package is imported")
 def package_is_imported() -> None:
-    """The package is imported at the top of this module, so there is nothing more to set up."""
+    """Do nothing: the package is imported at the top of this module, so this step needs no setup."""
 
 
 @then("the package lists exactly the ten public names")
 def package_lists_ten_names() -> None:
-    """The package's __all__ holds exactly the ten public names, once each."""
-
+    """Check that the package's __all__ holds exactly the ten public names, once each."""
     assert set(typekit.__all__) == PUBLIC_NAMES
-    assert len(typekit.__all__) == 10
+    assert len(typekit.__all__) == len(PUBLIC_NAMES)
 
 
 @then("option and result are reached as modules")
 def option_and_result_are_modules() -> None:
-    """option and result are modules, reached as attributes of the package."""
-
+    """Option and result are modules, reached as attributes of the package."""
     assert inspect.ismodule(typekit.option)
     assert inspect.ismodule(typekit.result)
     assert typekit.option is option

@@ -5,19 +5,20 @@
   "scripts": {
     "prepare": "husky",
     "format:check": "oxfmt --check .",
-    "lint": "oxlint -c .oxlintrc.json --deny-warnings --type-aware .",
-    "test:quick": "uv run --locked coverage run -m pytest --ignore=tests/e2e --ignore=tests/integration && uv run --locked coverage report",
+    "lint": "oxlint -c .oxlintrc.json --deny-warnings --type-aware . && uv run --locked ruff format --check && uv run --locked ruff check",
+    "typecheck": "uv run --locked pyright",
+    "test:unit": "uv run --locked coverage run -m pytest --ignore=tests/integration && uv run --locked coverage report",
     "test:integration": "uv run --locked pytest tests/integration",
-    "test:e2e": "uv run --locked pytest tests/e2e",
-    "test:behaviour:coverage": "./rhino behaviour coverage validate"
+    "test:behaviour:coverage": "./rhino behaviour coverage validate",
+    "test:quick": "pnpm run typecheck && pnpm run lint && pnpm run test:unit && pnpm run test:behaviour:coverage"
   },
   "devDependencies": {
-    "@commitlint/cli": "^21.2.4",
-    "@commitlint/config-conventional": "^21.2.4",
+    "@commitlint/cli": "21.2.4",
+    "@commitlint/config-conventional": "21.2.4",
     "@types/node": "24.19.2",
-    "husky": "^9.0.0",
+    "husky": "9.1.7",
     "js-yaml": "5.4.1",
-    "markdownlint-cli2": "^0.23.3",
+    "markdownlint-cli2": "0.23.3",
     "oxfmt": "0.82.0",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",

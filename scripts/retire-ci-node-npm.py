@@ -1,3 +1,4 @@
+# Copyright (c) 2026 wahidyankf
 """Retire the bundled npm from the selected mise-managed CI Node image."""
 
 from __future__ import annotations
@@ -12,6 +13,10 @@ import subprocess
 import sys
 from pathlib import Path
 from typing import cast
+
+PRIVATE_DIRECTORY_MODE = 0o700
+# The script name and the mise executable.
+ARGV_LENGTH = 2
 
 WRAPPERS = {
     "b5b9e4ea55578d78472243a8c65cf0d27264a226d4596ea7203379b42a167192",
@@ -32,7 +37,8 @@ def selected_node(mise: str) -> tuple[str, Path]:
     records = cast("list[object]", listed) if isinstance(listed, list) else []
     record = object_mapping(records[0]) if len(records) == 1 else None
     if record is None:
-        raise ValueError("one active Node selection required")
+        msg = "one active Node selection required"
+        raise ValueError(msg)
     version = record.get("version")
     if (
         not isinstance(version, str)
@@ -41,17 +47,21 @@ def selected_node(mise: str) -> tuple[str, Path]:
         or record.get("installed") is not True
         or record.get("active") is not True
     ):
-        raise ValueError("exact installed Node selection required")
+        msg = "exact installed Node selection required"
+        raise ValueError(msg)
     source = object_mapping(record.get("source"))
     source_text = source.get("path") if source is not None and source.get("type") == "mise.toml" else None
     if not isinstance(source_text, str):
-        raise ValueError("project mise configuration required")
+        msg = "project mise configuration required"
+        raise TypeError(msg)
     source_path = Path(source_text)
     if not source_path.is_absolute() or source_path.resolve() != (Path.cwd() / ".mise.toml").resolve(strict=True):
-        raise ValueError("unexpected Node selection source")
+        msg = "unexpected Node selection source"
+        raise ValueError(msg)
     install_text = record.get("install_path")
     if not isinstance(install_text, str) or not Path(install_text).is_absolute():
-        raise ValueError("unexpected Node install path")
+        msg = "unexpected Node install path"
+        raise ValueError(msg)
     return version, Path(install_text)
 
 
@@ -59,15 +69,17 @@ def owned_directory(path: Path) -> None:
     """Refuse a directory that is a link, is not owned by this user, or is writable by others."""
     info = path.lstat()
     if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
-        raise ValueError("unsafe directory")
+        msg = "unsafe directory"
+        raise ValueError(msg)
 
 
-def repair_owned_mode(path: Path, directory: bool = False) -> None:
+def repair_owned_mode(path: Path, *, directory: bool = False) -> None:
     """Remove group and other write permission from an owned file or directory, without following a link."""
     info = path.lstat()
     valid_type = stat.S_ISDIR(info.st_mode) if directory else stat.S_ISREG(info.st_mode)
     if not valid_type or info.st_uid != os.getuid() or (not directory and info.st_nlink != 1):
-        raise ValueError("unsafe permission repair target")
+        msg = "unsafe permission repair target"
+        raise ValueError(msg)
     if not info.st_mode & 0o022:
         return
     flags = os.O_RDONLY | os.O_NOFOLLOW | (os.O_DIRECTORY if directory else 0)
@@ -80,7 +92,8 @@ def repair_owned_mode(path: Path, directory: bool = False) -> None:
             info.st_mode,
             info.st_uid,
         ):
-            raise ValueError("permission repair target changed")
+            msg = "permission repair target changed"
+            raise ValueError(msg)
         os.fchmod(fd, stat.S_IMODE(info.st_mode) & ~0o022)
     finally:
         os.close(fd)
@@ -90,7 +103,8 @@ def inspect_shims(data: Path, mise: str) -> list[Path]:
     """Return the npm and npx shims that mise left behind, each proven to be a link to the mise executable."""
     root = data / "shims"
     if root.is_symlink():
-        raise ValueError("unsafe shims directory")
+        msg = "unsafe shims directory"
+        raise ValueError(msg)
     if not root.exists():
         return []
     owned_directory(root)
@@ -102,7 +116,8 @@ def inspect_shims(data: Path, mise: str) -> list[Path]:
         or info.st_mode & 0o022
         or not os.access(executable, os.X_OK)
     ):
-        raise ValueError("unsafe mise executable")
+        msg = "unsafe mise executable"
+        raise ValueError(msg)
     found: list[Path] = []
     for name in ("npm", "npx"):
         path = root / name
@@ -111,28 +126,32 @@ def inspect_shims(data: Path, mise: str) -> list[Path]:
         except FileNotFoundError:
             continue
         if not stat.S_ISLNK(info.st_mode) or info.st_uid != os.getuid() or path.resolve(strict=True) != executable:
-            raise ValueError("unexpected mise shim")
+            msg = "unexpected mise shim"
+            raise ValueError(msg)
         found.append(path)
     return found
 
 
-def main() -> None:
-    """Retire the bundled npm and npx from the selected managed Node image, or report that they are already retired."""
-    if len(sys.argv) != 2 or not Path(sys.argv[1]).is_absolute():
-        raise ValueError("absolute mise executable required")
-    mise = sys.argv[1]
+def retirement_data_directory() -> Path:
+    """Return the absolute mise data directory, resolved, after refusing a relative or parent-relative path."""
     home = Path(os.environ["HOME"])
     data = Path(
         os.environ.get("MISE_DATA_DIR") or (Path(os.environ.get("XDG_DATA_HOME") or home / ".local/share") / "mise")
     )
     if not home.is_absolute() or not data.is_absolute() or ".." in data.parts:
-        raise ValueError("invalid mise data directory")
-    data = data.parent.resolve(strict=True) / data.name
+        msg = "invalid mise data directory"
+        raise ValueError(msg)
+    return data.parent.resolve(strict=True) / data.name
+
+
+def verify_node_install(mise: str, data: Path) -> Path:
+    """Prove the selected Node install is the exact pinned one, owned by this user, and return its path."""
     version, install_path = selected_node(mise)
     expected = data / "installs/node" / version
     selected = Path(subprocess.check_output([mise, "where", "node"], text=True).strip())
     if install_path.resolve(strict=True) != expected or selected.resolve(strict=True) != expected:
-        raise ValueError("unexpected Node install path")
+        msg = "unexpected Node install path"
+        raise ValueError(msg)
     current = data
     owned_directory(current)
     for part in ("installs", "node", version):
@@ -145,42 +164,68 @@ def main() -> None:
     node = expected / "bin/node"
     info = node.lstat()
     if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
-        raise ValueError("unsafe Node binary")
+        msg = "unsafe Node binary"
+        raise ValueError(msg)
     if subprocess.check_output([str(node), "--version"], text=True).strip() != "v" + version:
-        raise ValueError("unexpected Node version")
+        msg = "unexpected Node version"
+        raise ValueError(msg)
+    return expected
+
+
+def verify_retirement_state(expected: Path) -> tuple[Path, Path, Path]:
+    """Refuse any pending marker, quarantine, or npm package this script did not leave; return their paths."""
     package = expected / "lib/node_modules/npm"
     marker = expected / ".ci-npm-retirement-pending"
     quarantine = marker / "npm"
     if marker.is_symlink():
-        raise ValueError("unsafe marker")
+        msg = "unsafe marker"
+        raise ValueError(msg)
     if marker.exists():
         owned_directory(marker)
-        if stat.S_IMODE(marker.stat().st_mode) != 0o700 or any(p.name != "npm" for p in marker.iterdir()):
-            raise ValueError("unexpected marker contents")
+        if stat.S_IMODE(marker.stat().st_mode) != PRIVATE_DIRECTORY_MODE or any(
+            p.name != "npm" for p in marker.iterdir()
+        ):
+            msg = "unexpected marker contents"
+            raise ValueError(msg)
     if quarantine.is_symlink():
-        raise ValueError("unsafe quarantine")
+        msg = "unsafe quarantine"
+        raise ValueError(msg)
     if quarantine.exists():
         owned_directory(quarantine)
         if package.exists() or package.is_symlink():
-            raise ValueError("duplicate npm tree")
+            msg = "duplicate npm tree"
+            raise ValueError(msg)
+    verify_package(package)
+    return package, marker, quarantine
+
+
+def verify_package(package: Path) -> None:
+    """Refuse an npm package that is a link, is not owned by this user, or does not declare itself as npm."""
     if package.is_symlink():
-        raise ValueError("unsafe package")
+        msg = "unsafe package"
+        raise ValueError(msg)
     if package.exists():
         owned_directory(package)
         metadata = package / "package.json"
         info = metadata.lstat()
         if not stat.S_ISREG(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
-            raise ValueError("unexpected npm package")
+            msg = "unexpected npm package"
+            raise ValueError(msg)
         manifest = object_mapping(json.loads(metadata.read_text()))
         if manifest is None or manifest.get("name") != "npm":
-            raise ValueError("unexpected npm package")
-    shims = inspect_shims(data, mise)
+            msg = "unexpected npm package"
+            raise ValueError(msg)
+
+
+def verify_launchers(expected: Path) -> list[Path]:
+    """Return the npm and npx launchers that are still present, each proven to be the one this script retires."""
     launchers: list[Path] = []
     for name in ("npm", "npx"):
         path = expected / "bin" / name
         if path.is_symlink():
-            if os.readlink(path) != "../lib/node_modules/npm/bin/" + name + "-cli.js":
-                raise ValueError("unexpected launcher link")
+            if path.readlink() != Path("../lib/node_modules/npm/bin/" + name + "-cli.js"):
+                msg = "unexpected launcher link"
+                raise ValueError(msg)
         elif path.exists():
             info = path.lstat()
             if (
@@ -190,34 +235,51 @@ def main() -> None:
                 or info.st_nlink != 1
                 or hashlib.sha256(path.read_bytes()).hexdigest() not in WRAPPERS
             ):
-                raise ValueError("unexpected launcher")
+                msg = "unexpected launcher"
+                raise ValueError(msg)
             repair_owned_mode(path)
         else:
             continue
         launchers.append(path)
+    return launchers
+
+
+def main() -> None:
+    """Retire the bundled npm and npx from the selected managed Node image, or report that they are already retired."""
+    if len(sys.argv) != ARGV_LENGTH or not Path(sys.argv[1]).is_absolute():
+        msg = "absolute mise executable required"
+        raise ValueError(msg)
+    mise = sys.argv[1]
+    data = retirement_data_directory()
+    expected = verify_node_install(mise, data)
+    package, marker, quarantine = verify_retirement_state(expected)
+    shims = inspect_shims(data, mise)
+    launchers = verify_launchers(expected)
     if launchers or package.exists() or marker.exists() or shims:
         # A missing flag means this Python cannot prove the removal is safe, so the helper refuses rather than guess.
         if not getattr(shutil.rmtree, "avoids_symlink_attacks", False):
-            raise ValueError("safe removal unavailable")
-        marker.mkdir(mode=0o700, exist_ok=True)
+            msg = "safe removal unavailable"
+            raise ValueError(msg)
+        marker.mkdir(mode=PRIVATE_DIRECTORY_MODE, exist_ok=True)
         for launcher in launchers:
             launcher.unlink()
         if package.exists():
-            os.rename(package, quarantine)
+            package.rename(quarantine)
         if quarantine.exists():
             shutil.rmtree(quarantine)
         subprocess.run([mise, "reshim"], check=True, timeout=60)
         for shim in inspect_shims(data, mise):
             shim.unlink()
         if inspect_shims(data, mise):
-            raise ValueError("mise shims remain")
+            msg = "mise shims remain"
+            raise ValueError(msg)
         marker.rmdir()
-    print("bundled npm retired")
+    sys.stdout.write("bundled npm retired\n")
 
 
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError, subprocess.SubprocessError, json.JSONDecodeError) as error:
-        print("npm retirement refused: " + str(error), file=sys.stderr)
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError, json.JSONDecodeError) as error:
+        sys.stderr.write("npm retirement refused: " + str(error) + "\n")
         sys.exit(1)

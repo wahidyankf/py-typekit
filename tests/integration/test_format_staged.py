@@ -1,9 +1,11 @@
+# Copyright (c) 2026 wahidyankf
 """Integration check for scripts/format-staged.sh: the formatters run without a ruff or oxfmt on PATH."""
 
 import hashlib
 import os
 import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import pytest
@@ -15,12 +17,11 @@ UNFORMATTED_JSON = '{"a":1}\n'
 
 
 def _real_node_directory() -> str:
-    """The directory of the node binary this checkout resolves.
+    """Return the directory of the node binary this checkout resolves.
 
     A version manager's shim picks node per project and may have none outside one, so a PATH that leaves the checkout
     names the real binary's directory instead of the shim's.
     """
-
     completed = subprocess.run(
         ["node", "-p", "process.execPath"], cwd=REPO_ROOT, capture_output=True, text=True, check=True, timeout=600
     )
@@ -30,7 +31,6 @@ def _real_node_directory() -> str:
 
 def test_format_staged_formats_python_and_json_with_uv_and_locked_oxfmt_on_path(tmp_path: Path) -> None:
     """A job whose PATH holds uv and the locked node_modules/.bin, but no ruff, still formats Python and JSON."""
-
     uv = shutil.which("uv")
     assert uv is not None, "uv must be installed to run the locked formatters"
 
@@ -44,6 +44,7 @@ def test_format_staged_formats_python_and_json_with_uv_and_locked_oxfmt_on_path(
     json_file.write_text(UNFORMATTED_JSON, encoding="utf-8")
 
     environment = {key: value for key, value in os.environ.items() if key not in {"VIRTUAL_ENV", "PYTHONPATH"}}
+    environment["UV_PYTHON"] = os.path.realpath(sys.executable)
     environment["PATH"] = os.pathsep.join(
         [str(uv_dir), str(REPO_ROOT / "node_modules" / ".bin"), _real_node_directory(), "/usr/bin", "/bin"]
     )
@@ -73,7 +74,6 @@ def test_format_staged_formats_json_with_the_locked_oxfmt_in_a_checkout_without_
     RHINO prepends the launch root's node_modules/.bin to PATH for the mutator. A package runner would look in the
     working directory instead, find no node_modules there, or fetch an unlocked version.
     """
-
     locked_bin = REPO_ROOT / "node_modules" / ".bin"
     assert (locked_bin / "oxfmt").exists(), "run pnpm install so the locked oxfmt is installed"
 
@@ -81,6 +81,7 @@ def test_format_staged_formats_json_with_the_locked_oxfmt_in_a_checkout_without_
     json_file.write_text(UNFORMATTED_JSON, encoding="utf-8")
 
     environment = {key: value for key, value in os.environ.items() if key not in {"VIRTUAL_ENV", "PYTHONPATH"}}
+    environment["UV_PYTHON"] = os.path.realpath(sys.executable)
     environment["PATH"] = os.pathsep.join([str(locked_bin), _real_node_directory(), "/usr/bin", "/bin"])
 
     completed = subprocess.run(
@@ -105,7 +106,7 @@ def _tree_digests(root: Path) -> dict[str, str]:
     for path in sorted(root.rglob("*")):
         relative = path.relative_to(root).as_posix()
         if path.is_symlink():
-            digests[relative] = "symlink:" + os.readlink(path)
+            digests[relative] = "symlink:" + str(path.readlink())
         elif path.is_file():
             digests[relative] = hashlib.sha256(path.read_bytes()).hexdigest()
     return digests
@@ -118,7 +119,6 @@ def test_format_staged_writes_only_the_selected_file_inside_an_index_snapshot(tm
     or changes outside the selected paths, ignored paths included. The snapshot has no .venv or node_modules, so the
     formatter must not leave a project environment or any other artifact inside the tree.
     """
-
     uv = shutil.which("uv")
     assert uv is not None, "uv must be installed to run the locked formatters"
 
@@ -143,6 +143,7 @@ def test_format_staged_writes_only_the_selected_file_inside_an_index_snapshot(tm
     before = _tree_digests(snapshot)
 
     environment = {key: value for key, value in os.environ.items() if key not in {"VIRTUAL_ENV", "PYTHONPATH"}}
+    environment["UV_PYTHON"] = os.path.realpath(sys.executable)
     environment["PATH"] = os.pathsep.join([str(uv_dir), _real_node_directory(), "/usr/bin", "/bin"])
 
     completed = subprocess.run(
@@ -173,7 +174,6 @@ BROKEN_TYPESCRIPT = "const value = {a: 1,\n"
 
 def _run_format_staged_with_locked_oxfmt(tmp_path: Path, relative_paths: list[str]) -> subprocess.CompletedProcess[str]:
     """Run format-staged in a checkout with the repository's .oxfmtrc.json and the locked oxfmt on PATH."""
-
     locked_bin = REPO_ROOT / "node_modules" / ".bin"
     assert (locked_bin / "oxfmt").exists(), "run pnpm install so the locked oxfmt is installed"
     shutil.copy2(REPO_ROOT / ".oxfmtrc.json", tmp_path / ".oxfmtrc.json")
@@ -181,6 +181,7 @@ def _run_format_staged_with_locked_oxfmt(tmp_path: Path, relative_paths: list[st
     shutil.copy2(FORMAT_STAGED, tmp_path / "scripts" / "format-staged.sh")
 
     environment = {key: value for key, value in os.environ.items() if key not in {"VIRTUAL_ENV", "PYTHONPATH"}}
+    environment["UV_PYTHON"] = os.path.realpath(sys.executable)
     environment["PATH"] = os.pathsep.join([str(locked_bin), _real_node_directory(), "/usr/bin", "/bin"])
 
     return subprocess.run(
@@ -196,8 +197,7 @@ def _run_format_staged_with_locked_oxfmt(tmp_path: Path, relative_paths: list[st
 
 @pytest.mark.parametrize("relative", IGNORED_PATHS)
 def test_format_staged_skips_a_path_the_oxfmt_config_ignores(tmp_path: Path, relative: str) -> None:
-    """oxfmt exits 2 when every path it is given is ignored, so a staged path it ignores must still pass the hook."""
-
+    """Oxfmt exits 2 when every path it is given is ignored, so a staged path it ignores must still pass the hook."""
     target = tmp_path / relative
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(UNFORMATTED_MARKDOWN, encoding="utf-8")
@@ -213,7 +213,6 @@ def test_format_staged_skips_a_path_the_oxfmt_config_ignores(tmp_path: Path, rel
 @pytest.mark.parametrize("relative_paths", [["broken.ts"], ["CHANGELOG.md", "broken.ts"]])
 def test_format_staged_still_fails_on_a_formatter_error(tmp_path: Path, relative_paths: list[str]) -> None:
     """Skipping ignored paths must not hide a real formatter failure, alone or in the same run."""
-
     (tmp_path / "CHANGELOG.md").write_text(UNFORMATTED_MARKDOWN, encoding="utf-8")
     (tmp_path / "broken.ts").write_text(BROKEN_TYPESCRIPT, encoding="utf-8")
 
