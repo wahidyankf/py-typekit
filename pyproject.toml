@@ -48,6 +48,7 @@ module-name = "typekit"
 [tool.pytest.ini_options]
 minversion = "9.0"
 testpaths = ["tests"]
+pythonpath = ["scripts"]
 addopts = ["--import-mode=importlib", "--strict-config", "--strict-markers", "-ra"]
 markers = [
     "integration-exempt: a scenario with no integration-level test, see specs/behaviours",
@@ -93,8 +94,9 @@ exempt-modules = ["typing", "typing_extensions", "collections.abc"]
 "scripts/**" = ["S603", "S607", "N999"]
 # The integration tests run the same fixed tool commands from literal argument lists, on purpose (S603, S607).
 "tests/integration/**" = ["S603", "S607"]
-# The repository's test scripts assert with plain asserts, as the unit tests do.
-"scripts/test-*.py" = ["S101"]
+# The repository's test scripts assert with plain asserts, as the unit tests do. The Python tests of scripts/ sit beside
+# their modules, as scripts/lib/test-*.py, and they keep this exemption.
+"scripts/lib/test-*.py" = ["S101"]
 # pytest-bdd and pytest read a step's annotations at run time, so the behaviour bindings keep their annotation imports
 # at run time rather than under TYPE_CHECKING.
 "tests/integration/test_behaviour_*.py" = ["TC003"]
@@ -126,6 +128,7 @@ exempt-modules = ["typing", "typing_extensions", "collections.abc"]
 
 [tool.pyright]
 include = ["src", "tests", "scripts"]
+extraPaths = ["scripts"]
 pythonVersion = "3.14"
 typeCheckingMode = "strict"
 reportUnnecessaryTypeIgnoreComment = "error"

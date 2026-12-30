@@ -15,6 +15,8 @@ pins live in the files named below; this page repeats them so a reader can compa
 ## JavaScript and TypeScript (contributor tooling only)
 
 - Node.js 24.24.0 and pnpm 12.29.0, pinned in `.mise.toml`; `packageManager` in `package.json` pins pnpm too.
+- The scripts under `scripts/` run on Node's built-in test runner and its coverage report. No coverage package is added:
+  the `script-tests` and `public-safety-tests` gates check each production file against a 99 percent floor.
 - Exact devDependencies: TypeScript 7.0.2, oxlint 1.97.0, oxlint-tsgolint 7.0.2009, oxfmt 0.82.0, markdownlint-cli2
   0.23.3, @commitlint/cli 21.2.4, @commitlint/config-conventional 21.2.4, husky 9.1.7, js-yaml 5.4.1, and @types/node
   24.19.2.

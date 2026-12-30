@@ -19,7 +19,7 @@ context:
   example: agent-context.local.example.yml
 environment:
   # What the staged-path guard refuses anywhere in the Git index, before a commit and in the pull-request gate. An
-  # ignore entry does not stop `git add --force`. `allowed` takes exact paths only, so scripts/check-tracked-paths.sh
+  # ignore entry does not stop `git add --force`. `allowed` takes exact paths only, so scripts/check-tracked-paths.mjs
   # also allows the `.env.example` template beside each consumer.
   staged:
     forbidden:
@@ -123,9 +123,9 @@ gates:
         local: apply-index
         ci: verify-clean
       command:
-        executable: bash
+        executable: node
         args:
-          - literal: scripts/format-staged.sh
+          - literal: scripts/format-staged.mjs
           - input: staged.paths
             expand: repeat
       run-on:
@@ -141,9 +141,9 @@ gates:
     - id: tracked-paths
       type: check
       command:
-        executable: bash
+        executable: node
         args:
-          - literal: scripts/check-tracked-paths.sh
+          - literal: scripts/check-tracked-paths.mjs
       run-on:
         pre-commit:
           reason: "C6: a forced add of a secret or machine-local file is refused before it enters history."
@@ -174,9 +174,9 @@ gates:
     - id: public-safety
       type: check
       command:
-        executable: bash
+        executable: node
         args:
-          - literal: scripts/public-safety/check.sh
+          - literal: scripts/check-public-safety.mjs
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
@@ -187,9 +187,9 @@ gates:
         message:
           kind: commit-message
       command:
-        executable: bash
+        executable: node
         args:
-          - literal: scripts/public-safety/check.sh
+          - literal: scripts/check-public-safety.mjs
         environment:
           PUBLIC_SAFETY_MESSAGE:
             input: message.text
@@ -206,9 +206,9 @@ gates:
         range:
           kind: commit-range
       command:
-        executable: bash
+        executable: node
         args:
-          - literal: scripts/public-safety/check.sh
+          - literal: scripts/check-public-safety.mjs
         environment:
           PUBLIC_SAFETY_BASE:
             input: range.base
@@ -278,10 +278,9 @@ gates:
     - id: js-toolchain
       type: check
       command:
-        executable: bash
+        executable: node
         args:
-          - literal: -c
-          - literal: "node scripts/check-js-toolchain.mjs && node --test scripts/check-js-toolchain.test.mjs scripts/check-gate-parity.test.mjs"
+          - literal: scripts/check-js-toolchain.mjs
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
@@ -490,8 +489,8 @@ gates:
         args:
           - literal: run
           - literal: --locked
-          - literal: bash
-          - literal: scripts/check-wheel.sh
+          - literal: python
+          - literal: scripts/check-wheel.py
       run-on:
         pull-request:
           reason: "The wheel builds offline with the locked uv_build from the synced environment; local hooks stay short."
@@ -499,12 +498,38 @@ gates:
     - id: public-safety-tests
       type: check
       command:
-        executable: bash
+        executable: node
         args:
-          - literal: scripts/public-safety/tests/run.sh
+          - literal: scripts/check-script-coverage.mjs
+          - literal: --group
+          - literal: public-safety
       run-on:
         pull-request:
           reason: "The scanner regression suite needs the pull-request checkout; local hooks must remain bounded."
+        main: {}
+    - id: script-tests
+      type: check
+      command:
+        executable: node
+        args:
+          - literal: scripts/check-script-coverage.mjs
+          - literal: --group
+          - literal: scripts
+      run-on:
+        pull-request:
+          reason: "C3: every production script under scripts/ meets the coverage floor; the tests run at pull-request."
+        main: {}
+    - id: python-script-tests
+      type: check
+      command:
+        executable: node
+        args:
+          - literal: scripts/check-script-coverage.mjs
+          - literal: --group
+          - literal: python
+      run-on:
+        pull-request:
+          reason: "C3: every production Python script under scripts/ meets the coverage floor; the tests run at pull-request."
         main: {}
     - id: behaviour-coverage
       type: check
@@ -520,12 +545,15 @@ gates:
     - id: tracked-paths-tests
       type: check
       command:
-        executable: bash
+        executable: node
         args:
-          - literal: scripts/check-tracked-paths.test.sh
+          - literal: scripts/check-script-coverage.mjs
+          - literal: --group
+          - literal: tracked-paths
       run-on:
         pull-request:
-          reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."
+          reason: "C3: the tracked-path guard tests run with the coverage floor, at pull-request and main."
+        main: {}
     - id: gate-wiring
       type: check
       command:
@@ -627,9 +655,9 @@ gates:
     - id: shellcheck
       type: check
       command:
-        executable: bash
+        executable: node
         args:
-          - literal: scripts/check-shellcheck.sh
+          - literal: scripts/check-shellcheck.mjs
       run-on:
         pull-request:
           reason: "C6: a check outside the local hooks' allowed lists runs at pull-request only."

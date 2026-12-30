@@ -1,5 +1,5 @@
 # Copyright (c) 2026 wahidyankf
-"""Integration check for scripts/format-staged.sh: the formatters run without a ruff or oxfmt on PATH."""
+"""Integration check for scripts/format-staged.mjs: the formatters run without a ruff or oxfmt on PATH."""
 
 import hashlib
 import os
@@ -11,9 +11,22 @@ from pathlib import Path
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-FORMAT_STAGED = REPO_ROOT / "scripts" / "format-staged.sh"
+FORMAT_STAGED = REPO_ROOT / "scripts" / "format-staged.mjs"
+FORMAT_STAGED_FILES = [
+    Path("scripts") / "format-staged.mjs",
+    Path("scripts") / "lib" / "format-staged.mjs",
+    Path("scripts") / "lib" / "process.mjs",
+]
 UNFORMATTED_PYTHON = "x=1\n"
 UNFORMATTED_JSON = '{"a":1}\n'
+
+
+def _copy_format_staged(destination: Path) -> None:
+    """Copy the working-tree entry, its module, and the process helper into a checkout, as the gate runs them."""
+    for relative in FORMAT_STAGED_FILES:
+        target = destination / relative
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(REPO_ROOT / relative, target)
 
 
 def _real_node_directory() -> str:
@@ -50,7 +63,7 @@ def test_format_staged_formats_python_and_json_with_uv_and_locked_oxfmt_on_path(
     )
 
     completed = subprocess.run(
-        ["bash", str(FORMAT_STAGED), str(python_file), str(json_file)],
+        ["node", str(FORMAT_STAGED), str(python_file), str(json_file)],
         cwd=REPO_ROOT,
         env=environment,
         capture_output=True,
@@ -85,7 +98,7 @@ def test_format_staged_formats_json_with_the_locked_oxfmt_in_a_checkout_without_
     environment["PATH"] = os.pathsep.join([str(locked_bin), _real_node_directory(), "/usr/bin", "/bin"])
 
     completed = subprocess.run(
-        ["bash", str(FORMAT_STAGED), str(json_file)],
+        ["node", str(FORMAT_STAGED), str(json_file)],
         cwd=tmp_path,
         env=environment,
         capture_output=True,
@@ -136,7 +149,7 @@ def test_format_staged_writes_only_the_selected_file_inside_an_index_snapshot(tm
     )
     # The index copy of the script can lag the working tree until it is staged, so the script under test is the
     # working-tree file, copied over the index copy.
-    shutil.copy2(FORMAT_STAGED, snapshot / "scripts" / "format-staged.sh")
+    _copy_format_staged(snapshot)
 
     selected = "formatted_target.py"
     (snapshot / selected).write_text(UNFORMATTED_PYTHON, encoding="utf-8")
@@ -147,7 +160,7 @@ def test_format_staged_writes_only_the_selected_file_inside_an_index_snapshot(tm
     environment["PATH"] = os.pathsep.join([str(uv_dir), _real_node_directory(), "/usr/bin", "/bin"])
 
     completed = subprocess.run(
-        ["bash", "scripts/format-staged.sh", selected],
+        ["node", "scripts/format-staged.mjs", selected],
         cwd=snapshot,
         env=environment,
         capture_output=True,
@@ -177,15 +190,14 @@ def _run_format_staged_with_locked_oxfmt(tmp_path: Path, relative_paths: list[st
     locked_bin = REPO_ROOT / "node_modules" / ".bin"
     assert (locked_bin / "oxfmt").exists(), "run pnpm install so the locked oxfmt is installed"
     shutil.copy2(REPO_ROOT / ".oxfmtrc.json", tmp_path / ".oxfmtrc.json")
-    (tmp_path / "scripts").mkdir()
-    shutil.copy2(FORMAT_STAGED, tmp_path / "scripts" / "format-staged.sh")
+    _copy_format_staged(tmp_path)
 
     environment = {key: value for key, value in os.environ.items() if key not in {"VIRTUAL_ENV", "PYTHONPATH"}}
     environment["UV_PYTHON"] = os.path.realpath(sys.executable)
     environment["PATH"] = os.pathsep.join([str(locked_bin), _real_node_directory(), "/usr/bin", "/bin"])
 
     return subprocess.run(
-        ["bash", "scripts/format-staged.sh", *relative_paths],
+        ["node", "scripts/format-staged.mjs", *relative_paths],
         cwd=tmp_path,
         env=environment,
         capture_output=True,
