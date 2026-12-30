@@ -34,8 +34,8 @@ selections aligned with the pull-request surface. The [gate inventory](docs/refe
 gate, its surfaces, and its rule.
 
 `pre-commit` formats staged files and refuses protected or machine-local paths. `pre-push` runs only the leak scan. The
-pull-request surface runs the tests, the 100% branch coverage floor, and the link, word, line-length, format, lint,
-type, audit, shell, Semgrep, toolchain, and Mermaid checks.
+pull-request surface runs the tests, the 100% branch coverage floor, the 99% per-file floor for the scripts under
+`scripts/`, and the link, word, line-length, format, lint, type, audit, shell, Semgrep, toolchain, and Mermaid checks.
 
 `./rhino` runs the RHINO release that `rhino.lock` pins, and it verifies that release before running. Exit `125` means
 the wrapper refused to run. This repository pins RHINO only: no HIPPO and no FERRET.

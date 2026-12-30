@@ -6,10 +6,9 @@ name: PR Quality Gate
 #
 # Every job runs registry entries through the same pinned RHINO, and no job copies
 # a gate's command. Pull-request entries are split across five jobs. Each job names
-# its entries with --entry, and together they cover all 39 pull-request entries
-# exactly once:
+# its entries with --entry, and together they cover every pull-request entry exactly once:
 #
-#   unit-tests       tests, coverage
+#   unit-tests       tests, coverage, script-tests, python-script-tests
 #   commit-messages  public-safety-range, public-safety-message
 #   checks           commit-message, public-safety, format-check, js-lint,
 #                    js-typecheck, js-audit, js-toolchain, markdown-line-length,
@@ -17,9 +16,10 @@ name: PR Quality Gate
 #                    repo-config, gate-registry, gate-wiring, word-budget,
 #                    internal-links, mermaid, md-naming, md-frontmatter,
 #                    md-heading-hierarchy, readme-index, directory-map, wheel-check,
-#                    public-safety-tests, behaviour-coverage, tracked-paths,
+#                    public-safety-tests, tracked-paths,
 #                    tracked-paths-tests, pip-audit, semgrep, semgrep-rule-tests,
 #                    shellcheck
+#   behaviour-coverage  the behaviour binding over the whole corpus, in its own job
 #   test-integration integration tests, in their own job
 #   verify-clean     format-staged, then fails if the replay changed any file
 #
@@ -99,7 +99,7 @@ jobs:
         run: |
           set -eu
           ./rhino gate run --surface pull-request \
-            --entry tests --entry coverage \
+            --entry tests --entry coverage --entry script-tests --entry python-script-tests \
             --base "${BASE_SHA}" --head "${HEAD_SHA}"
 
   commit-messages:
@@ -215,9 +215,64 @@ jobs:
             --entry doc-snippets --entry repo-config --entry gate-registry --entry gate-wiring \
             --entry word-budget --entry internal-links --entry mermaid --entry md-naming \
             --entry md-frontmatter --entry md-heading-hierarchy --entry readme-index --entry directory-map \
-            --entry wheel-check --entry public-safety-tests --entry behaviour-coverage --entry tracked-paths \
+            --entry wheel-check --entry public-safety-tests --entry tracked-paths \
             --entry tracked-paths-tests --entry pip-audit --entry semgrep --entry semgrep-rule-tests \
             --entry shellcheck \
+            --base "${BASE_SHA}" --head "${HEAD_SHA}"
+
+  behaviour-coverage:
+    name: behaviour-coverage
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          # Range gates read the base and head commits, so the history must be here.
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 0
+
+      # Node, pnpm, Python, and shellcheck come from .mise.toml, which pins one release of each, so a runner's image cannot
+      # move the tools.
+      - uses: jdx/mise-action@138657d3802327733c2c415677eb495ff96a46ca # v5.6.0
+        with:
+          version: 2026.12.6
+
+      # The bundled npm and npx are not in the pnpm lockfile, so pnpm audit cannot see them. Retire them from the
+      # managed Node image before the install, so the install runs with no unaudited launcher on the path.
+      - name: Retire bundled npm from managed Node
+        run: python3 -I -B scripts/retire-ci-node-npm.py "$(command -v mise)"
+
+      # Installs from the lock file and skips lifecycle scripts, so the hook installer does not run on a CI runner.
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - uses: astral-sh/setup-uv@bec219d24cd3e171d82865faccec33120bb574f4 # v10.1.0
+        with:
+          version: 0.13.1
+          checksum: eadd9d27c134ab5ac1ffd4473b97a741407f3ea238288f03121fc4deddf90220
+
+      - run: uv sync --locked
+
+      # Proves the pin resolves and verifies on a runner with an empty cache,
+      # which is the state every adopter starts from. A failure here is a broken
+      # pin rather than a failing gate, and the two deserve different names.
+      - name: Pinned RHINO bootstrap
+        run: |
+          set -eu
+          # The runner's cache is empty, which is the state every adopter starts
+          # from. The wrapper refuses on a digest or identity mismatch, so
+          # reaching this comparison at all already means both verified.
+          pinned=$(sed -n 's/^version=//p' rhino.lock)
+          test "$(./rhino version)" = "${pinned%%-*}"
+
+      - name: Run the behaviour coverage binding over the whole corpus
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -eu
+          ./rhino gate run --surface pull-request \
+            --entry behaviour-coverage \
             --base "${BASE_SHA}" --head "${HEAD_SHA}"
 
   test-integration:
@@ -391,6 +446,7 @@ jobs:
         unit-tests,
         commit-messages,
         checks,
+        behaviour-coverage,
         test-integration,
         verify-clean,
         main-gate,
@@ -405,13 +461,14 @@ jobs:
           UNIT_TESTS: ${{ needs.unit-tests.result }}
           COMMIT_MESSAGES: ${{ needs.commit-messages.result }}
           CHECKS: ${{ needs.checks.result }}
+          BEHAVIOUR_COVERAGE: ${{ needs.behaviour-coverage.result }}
           TEST_INTEGRATION: ${{ needs.test-integration.result }}
           VERIFY_CLEAN: ${{ needs.verify-clean.result }}
           MAIN_GATE: ${{ needs.main-gate.result }}
         run: |
           set -eu
           if [ "${EVENT_NAME}" = "pull_request" ]; then
-            results="${UNIT_TESTS} ${COMMIT_MESSAGES} ${CHECKS} ${TEST_INTEGRATION} ${VERIFY_CLEAN}"
+            results="${UNIT_TESTS} ${COMMIT_MESSAGES} ${CHECKS} ${BEHAVIOUR_COVERAGE} ${TEST_INTEGRATION} ${VERIFY_CLEAN}"
           else
             results="${MAIN_GATE}"
           fi

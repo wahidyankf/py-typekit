@@ -5,13 +5,13 @@ release notes — is outbound material. This directory is the gate that screens 
 its range screen. The `pull-request` gate runs its tree, message, and range screens, and the `main` gate runs its `main`
 screen.
 
-Two scripts and the set they read, deliberately separate:
+Two entry files and the set they read, deliberately separate. The logic lives in `scripts/lib/public-safety/`:
 
-| File                    | Owns                                                                |
-| ----------------------- | ------------------------------------------------------------------- |
-| `check.sh`              | what is outbound at a given surface                                 |
-| `outbound-preflight.sh` | whether any of it is prohibited                                     |
-| `shape-terms.txt`       | the generic private-metadata shapes screened for, alongside secrets |
+| File                              | Owns                                                                |
+| --------------------------------- | ------------------------------------------------------------------- |
+| `scripts/check-public-safety.mjs` | what is outbound at a given surface                                 |
+| `scripts/outbound-preflight.mjs`  | whether any of it is prohibited                                     |
+| `shape-terms.txt`                 | the generic private-metadata shapes screened for, alongside secrets |
 
 The split is what lets the leaf be tested with synthetic inputs and no repository at all, and it is why the leaf never
 runs `git`.
@@ -19,7 +19,7 @@ runs `git`.
 ## The Gate
 
 ```bash
-RHINO_GATE_SURFACE=<commit-msg|pre-commit|pre-push|pull-request|main> scripts/public-safety/check.sh
+RHINO_GATE_SURFACE=<commit-msg|pre-commit|pre-push|pull-request|main> node scripts/check-public-safety.mjs
 ```
 
 The surface arrives in the environment and nowhere else. A missing or unknown value is a protocol failure, not a
@@ -34,7 +34,7 @@ inferring is expensive.
 | `pull-request` | the declared tree, message, and range gates replayed independently              |
 | `main`         | the ref, the head commit message, and the checked-out tree                      |
 
-The registry never calls the `pre-commit` or `commit-msg` surface, so those rows describe what `check.sh` screens if a
+The registry never calls the `pre-commit` or `commit-msg` surface, so those rows describe what the gate screens if a
 surface asks for it.
 
 A range is screened commit by commit, never as its final files: a value one commit adds and the next deletes is still in
@@ -48,7 +48,7 @@ because this particular commit did not introduce it.
 ## The Leaf
 
 ```bash
-scripts/public-safety/outbound-preflight.sh --surface <surface> \
+node scripts/outbound-preflight.mjs --surface <surface> \
   [--text <string>]... [--file <path>]... [--file-list <path>]... [--names-list <path>]... \
   [--terms <path>]
 ```
@@ -129,33 +129,25 @@ placeholder would destroy what the artifact means, the artifact has no place in 
 ## Tests
 
 ```bash
-bash scripts/public-safety/tests/run.sh            # all cases
-bash scripts/public-safety/tests/run.sh 080        # one case by name fragment
+node --test scripts/check-public-safety.test.mjs \
+  "scripts/outbound-preflight*.test.mjs" \
+  "scripts/lib/public-safety/*.test.mjs"
 ```
 
-- **`010-missing-term-set`**: an absent term set blocks
-- **`020-empty-term-set`**: empty and comments-only term sets block
-- **`030-malformed-term-set`**: short lines, unknown class or kind, bad regex, credentials
-- **`040-matching-content`**: literal, regex, and name matches all block
-- **`050-clean-content`**: clean input passes, including against the tracked shape set
-- **`060-non-disclosing-output`**: a blocked run reproduces neither credential nor term
-- **`070-surface-coverage`**: all seven leaf surfaces accept, block, and reject unknowns
-- **`080-tracked-shape-set`**: every tracked shape matches, and ordinary text still passes
-- **`090-surface-dispatch`**: a missing, empty, or unknown gate surface is a scan error
-- **`100-credential-finding-names-its-input`**: a credential finding names its input, not a temporary copy
-- **`110-file-list-inputs`**: listed files and names are screened and attributed; a bad list is a scan error
-- **`120-large-tree-dispatch`**: a tracked tree larger than the host's argument limit is still screened
-- **`130-hook-environment-isolation`**: a suite started from a Git hook leaves the hook's own repository untouched
-- **`140-cidr-network-prefix`**: a CIDR network prefix passes; host forms in every private range still block
-- **`150-hostname-trailing-underscore`**: an underscore continues a hostname token; real hostnames still block
-- **`170-canary-fails-closed`**: missing detection, disclosure, or scanner failure blocks and cleans up
+This is the `public-safety-tests` gate. Each test file sits beside the module it covers, and the suite uses only
+`node:test`:
 
-Every probe value is assembled at run time from fragments, so no string this repository's own gate would flag exists in
-any test file — a test that hardcoded one would block the commit that added it. `assert_absent` reports only a length on
-failure: naming the value would make a failing test the disclosure the test prevents.
+- `scripts/outbound-preflight*.test.mjs`: the leaf through its entry. It covers exit codes, term-set refusals, the seven
+  surfaces, file and name lists, the cached scanner and its stamp, canary faults, and signals.
+- `scripts/check-public-safety.test.mjs` and `scripts/lib/public-safety/check.test.mjs`: the gate through its entry. It
+  covers the five surfaces, the refusals for an unset or unknown surface, pre-commit, pre-push, pull-request, main,
+  commit-msg, and a listing that fails.
+- `scripts/lib/public-safety/history.test.mjs`: range history, commit by commit.
+- `scripts/public-safety-wiring.test.mjs`: the gate entries in `repo-config.yml` run these entries.
 
-Every shell file here, the cases included, is clean under `shfmt -d` with default settings and
-`shellcheck --severity=warning`, so a repository whose own shell gates run those tools can adopt byte-identical copies.
-The synthetic term set is written with `printf` rather than a heredoc for the same reason: a formatter re-indenting a
-heredoc body would turn its tab separators into spaces. A case is sourced rather than executed, so it names its dialect
-with a `# shellcheck shell=bash` directive instead of a shebang.
+The leaf needs `git`, `grep`, `sort`, `mv`, `chmod`, `tar`, `curl`, `jq`, and a SHA-256 tool on `PATH`. The pinned
+TruffleHog build is cached outside the repository.
+
+Every probe value is assembled at run time from fragments, so no string that this repository's own gate would flag
+exists in any test file. A test that hardcoded one would block the commit that added it. `assertAbsent` reports only the
+value's length on failure: naming the value would make a failing test the disclosure the test prevents.

@@ -10,6 +10,7 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CHECK_SCRIPT = REPO_ROOT / "scripts" / "check-js-toolchain.mjs"
+CHECK_LIBRARY = REPO_ROOT / "scripts" / "lib" / "js-toolchain.mjs"
 
 WITHOUT_REASON = """{
   "rules": {
@@ -49,6 +50,8 @@ def _run_check(tmp_path: Path, oxlintrc: str) -> subprocess.CompletedProcess[str
     """Run the check over a temporary tracked tree whose only interesting file is .oxlintrc.json."""
     (tmp_path / "scripts").mkdir()
     shutil.copy2(CHECK_SCRIPT, tmp_path / "scripts" / "check-js-toolchain.mjs")
+    (tmp_path / "scripts" / "lib").mkdir()
+    shutil.copy2(CHECK_LIBRARY, tmp_path / "scripts" / "lib" / "js-toolchain.mjs")
     # The checker imports js-yaml, so the fixture links the repository's installed copy for Node to resolve.
     (tmp_path / "node_modules").mkdir()
     (tmp_path / "node_modules" / "js-yaml").symlink_to(REPO_ROOT / "node_modules" / "js-yaml", target_is_directory=True)
