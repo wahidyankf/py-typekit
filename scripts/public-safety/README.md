@@ -42,6 +42,9 @@ every clone. Each commit contributes only the lines it added, at the line number
 `<commit>/<path>:<line>`; a merge contributes what it resolved beyond the automatic merge. Content the range did not add
 is not screened again.
 
+A symbolic link is screened as the target text Git records for it, wherever it points. The tree and staged screens read
+that text from the index, and the range screen reads it from each commit.
+
 `pre-commit` screens the whole tracked tree, not only the change. A leak that is already committed does not become safe
 because this particular commit did not introduce it.
 

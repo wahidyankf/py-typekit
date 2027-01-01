@@ -368,7 +368,110 @@ await test("pre-commit refuses a path listing that fails, and one whose last pat
   );
 });
 
-await test("a missing tracked file or a dangling symlink is named, never read as content", async (t) => {
+await test("pre-commit blocks a staged link whose target holds the term, in the tracked and the staged scan", async (t) => {
+  const fx = gateFixture(t);
+  commitFile(fx.repo, "docs/notes.md", "ordinary text\n", "notes");
+  rmSync(path.join(fx.repo, "docs", "notes.md"));
+  symlinkSync(TERM, path.join(fx.repo, "docs", "notes.md"));
+  gitIn(fx.repo, ["add", "--", "docs/notes.md"]);
+  const tracked = await gateRun(
+    t,
+    fx.here,
+    gateEnv(fx, { RHINO_GATE_SURFACE: "pre-commit" }),
+  );
+  assert.equal(tracked.status, EXIT_BLOCKED);
+  assert.match(tracked.out, /docs\/notes\.md:1/u);
+  assert.match(tracked.err, /baseline: blocked/u);
+  const noTracked = gitStandIn(path.join(fx.base, "no-tracked"), [
+    { lines: ["exit 0"], match: "ls-files -z" },
+  ]);
+  const staged = await gateRun(
+    t,
+    fx.here,
+    gateEnv(fx, {
+      PATH: pathWith(noTracked),
+      RHINO_GATE_SURFACE: "pre-commit",
+    }),
+  );
+  assert.equal(staged.status, EXIT_BLOCKED);
+  assert.match(staged.err, /diff: blocked/u);
+});
+
+await test("a tree scan blocks a committed link whose target holds the term, whether or not it resolves", async (t) => {
+  const fx = gateFixture(t);
+  commitLink(fx.repo, "docs/dangling.md", TERM, "dangling");
+  const dangling = await gateRun(
+    t,
+    fx.here,
+    gateEnv(fx, { RHINO_GATE_SURFACE: "main" }),
+  );
+  assert.equal(dangling.status, EXIT_BLOCKED);
+  assert.match(dangling.out, /docs\/dangling\.md:1/u);
+  writeRepoFile(fx.repo, `${TERM}/untracked.md`, "ordinary text\n");
+  commitLink(
+    fx.repo,
+    "docs/dangling.md",
+    `../${TERM}/untracked.md`,
+    "resolves",
+  );
+  await inTurn(["main", "pull-request", "pre-commit"], async (surface) => {
+    const run = await gateRun(
+      t,
+      fx.here,
+      gateEnv(fx, { RHINO_GATE_SURFACE: surface }),
+    );
+    assert.equal(run.status, EXIT_BLOCKED);
+    assert.match(run.err, /baseline: blocked/u);
+  });
+  commitLink(fx.repo, "docs/dangling.md", "absent.md", "clean target");
+  commitLink(fx.repo, "root-link", TERM, "link at the root");
+  const atRoot = await gateRun(
+    t,
+    fx.here,
+    gateEnv(fx, { RHINO_GATE_SURFACE: "main" }),
+  );
+  assert.equal(atRoot.status, EXIT_BLOCKED);
+  assert.match(atRoot.out, /root-link:1/u);
+});
+
+await test("a tree scan refuses when the index, or a link's recorded target, cannot be read in full", async (t) => {
+  const fx = gateFixture(t);
+  commitLink(fx.repo, "docs/link.md", "absent.md", "link");
+  const faults = [
+    {
+      lines: ["exit 128"],
+      match: "ls-files -s",
+      name: "cannot read the index",
+    },
+    {
+      lines: ["printf '120000'", "exit 0"],
+      match: "ls-files -s",
+      name: "the index listing ends before its last entry",
+    },
+    {
+      lines: ["exit 0"],
+      match: "ls-files -s",
+      name: "a listed path is missing from the index",
+    },
+    {
+      lines: ["exit 128"],
+      match: "cat-file blob",
+      name: "cannot read a link's target",
+    },
+  ];
+  await inTurn(faults, async ({ lines, match, name }) => {
+    const bin = gitStandIn(path.join(fx.base, name), [{ lines, match }]);
+    const run = await gateRun(
+      t,
+      fx.here,
+      gateEnv(fx, { PATH: pathWith(bin), RHINO_GATE_SURFACE: "main" }),
+    );
+    assert.equal(run.status, EXIT_SCAN_ERROR);
+    assert.equal(run.err, `${PREFIX} blocked scan-error ${name}\n`);
+  });
+});
+
+await test("a missing tracked file or a dangling symlink with a clean target screens clean", async (t) => {
   const fx = gateFixture(t);
   commitFile(fx.repo, "docs/gone.md", `held ${TERM}\n`, "gone");
   rmSync(path.join(fx.repo, "docs", "gone.md"));
@@ -627,7 +730,7 @@ await test("the pre-commit staged listing holds type changes, without help from 
   writeRepoFile(fx.repo, "docs/notes.md", `held ${TERM}\n`);
   gitIn(fx.repo, ["add", "--", "docs/notes.md"]);
   const noTracked = gitStandIn(path.join(fx.base, "no-tracked"), [
-    { lines: ["exit 0"], match: "ls-files" },
+    { lines: ["exit 0"], match: "ls-files -z" },
   ]);
   const run = await gateRun(
     t,
