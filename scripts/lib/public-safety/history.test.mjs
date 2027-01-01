@@ -1,13 +1,20 @@
 // The range history: the staged additions of each commit, the merge and binary cases, and every refusal a Git producer
 // that fails, or a directory that cannot be written, causes.
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { addRangeHistory, nulList, parseChanges } from "./history.mjs";
 import { newScope, ScanError } from "./scan.mjs";
 import {
   commitFile,
+  commitLink,
   gitIn,
   gitStandIn,
   initRepo,
@@ -47,6 +54,18 @@ function historyScope(repo, dir) {
     cwd: repo,
     env: isolatedEnv(dir === undefined ? {} : { PATH: pathWith(dir) }),
   });
+}
+
+/**
+ * The text a history run staged for one file of a commit's docs directory.
+ * @param {string} history
+ * @param {string} commit
+ * @param {string} name
+ * @returns {string}
+ */
+function stagedText(history, commit, name) {
+  const short = commit.slice(0, SHORT_COMMIT_LENGTH);
+  return readFileSync(path.join(history, short, "docs", name), "latin1");
 }
 
 /**
@@ -156,6 +175,34 @@ await test("a binary addition is staged as its whole blob, and an unreadable blo
     ),
     "cannot read a binary addition",
   );
+});
+
+await test("a type change is staged as what the path becomes: a link's target, or a file's lines", async (t) => {
+  const fx = historyFixture(t);
+  const linked = commitLink(fx.repo, "docs/base.md", "zz-link-target", "link");
+  rmSync(path.join(fx.repo, "docs", "base.md"));
+  const filed = commitFile(
+    fx.repo,
+    "docs/base.md",
+    "first line\nsecond line\n",
+    "file",
+  );
+  const history = await addRangeHistory(
+    historyScope(fx.repo),
+    fx.lists,
+    fx.first,
+    filed,
+    RANGE_ORDINAL,
+  );
+  assert.equal(
+    stagedText(history.history, linked, "base.md"),
+    "zz-link-target\n",
+  );
+  assert.equal(
+    stagedText(history.history, filed, "base.md"),
+    "first line\nsecond line\n",
+  );
+  assert.notEqual(history.names, undefined);
 });
 
 await test("a history directory that cannot be created refuses the range", async (t) => {

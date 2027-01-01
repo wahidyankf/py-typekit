@@ -8,6 +8,8 @@ active. `pip-audit` and `pnpm audit` report no finding that is ignored, and no g
 These overrides are in `pnpm-workspace.yaml`. Each one holds a transitive dependency at a patched release, so that
 `pnpm audit --audit-level=low` passes.
 
+- `js-yaml` 4.3.3, for versions from 4.0.0 up to but not including 4.3.3: `@commitlint/load` reaches 4.3.2 through
+  `cosmiconfig`, which has advisory GHSA-2xrw-5p2q-h55j. The direct `js-yaml` 5.4.1 pin is outside that range.
 - `katex` 0.18.10: a transitive dependency, held at the release the lock already resolves.
 - `markdown-it` 15.0.3: a transitive dependency, held at the release the lock already resolves.
 - `smol-toml` 1.9.1: a transitive dependency, held at the release the lock already resolves.

@@ -1,17 +1,20 @@
 // The gate: decides what is outbound at each surface, collects it from Git, and hands it to the leaf. The leaf decides
 // whether any of it is prohibited.
 import {
+  appendFileSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   rmSync,
   statSync,
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import { addRangeHistory, nulList } from "./history.mjs";
+import { addRangeHistory, nulList, SCREENED_CHANGES } from "./history.mjs";
 import { runPreflight } from "./preflight.mjs";
 import {
   assertCount,
+  eachInTurn,
   newScope,
   readAll,
   run,
@@ -44,14 +47,19 @@ const TERM_SET_NAME = "shape-terms.txt";
 const DEFAULT_TEMPORARY_DIRECTORY = "/tmp";
 const NEWLINE = "\n";
 const EXIT_SCAN_ERROR = 2;
+// An index entry of a symbolic link starts with this mode.
+const LINK_MODE_PREFIX = "120000 ";
+
+/**
+ * Leaf arguments that name files by their paths under a staging directory, so each finding names its own path.
+ * @typedef {{ args: string[], dir: string }} Staging
+ */
 
 /**
  * The state of one gate run.
  * @typedef {{
  *   args: (string | Buffer)[],
  *   defaultTerms: string,
- *   historyArgs: string[],
- *   historyDir: string,
  *   listCount: number,
  *   lists: string,
  *   scope: import("./scan.mjs").Scope,
@@ -115,27 +123,88 @@ async function leaf(gate, surface) {
 }
 
 /**
- * Runs the leaf over the range history, from inside the staging directory so each finding names its commit and path.
+ * Runs the leaf from inside a staging directory: the range history, or the targets of listed links.
  * @param {Gate} gate
  * @param {string} surface
+ * @param {Staging} staging
  * @returns {Promise<number>}
  */
-async function historyLeaf(gate, surface) {
-  if (gate.historyArgs.length === 0) {
+async function stagedLeaf(gate, surface, { args, dir }) {
+  if (args.length === 0) {
     return 0;
   }
-  const scope = { ...gate.scope, cwd: gate.historyDir };
-  return runPreflight(["--surface", surface, ...gate.historyArgs], {
+  const scope = { ...gate.scope, cwd: dir };
+  return runPreflight(["--surface", surface, ...args], {
     defaultTerms: gate.defaultTerms,
     scope,
   });
 }
 
 /**
+ * Stages the target of each listed symbolic link, as the index records it: that text is what Git publishes for a link,
+ * wherever the link points. Every listed path must be in the index, so an index read that ends early refuses the scan.
+ * @param {Gate} gate
+ * @param {readonly string[]} listed - byte strings
+ * @param {number} ordinal - the number this listing's files carry
+ * @returns {Promise<Staging>}
+ */
+async function stageLinks(gate, listed, ordinal) {
+  const indexed = await git(gate, ["ls-files", "-s", "-z"]);
+  if (indexed.status !== 0) {
+    scanError("cannot read the index");
+  }
+  const { records, tail } = splitNul(byteString(indexed.stdout));
+  if (tail !== "") {
+    scanError("the index listing ends before its last entry");
+  }
+  const unseen = new Set(listed);
+  const wanted = new Set(listed);
+  /** @type {{ name: string, object: string }[]} */
+  const links = [];
+  for (const record of records) {
+    // An entry is "<mode> <object> <stage>", a tab, and the path.
+    const tab = record.indexOf("\t");
+    const name = record.slice(tab + 1);
+    unseen.delete(name);
+    if (record.startsWith(LINK_MODE_PREFIX) && wanted.has(name)) {
+      const [, object = ""] = record.slice(0, tab).split(" ");
+      links.push({ name, object });
+    }
+  }
+  if (unseen.size > 0) {
+    scanError("a listed path is missing from the index");
+  }
+  const dir = path.join(gate.lists, `links-${ordinal}`);
+  await eachInTurn(links, async ({ name, object }) => {
+    const blob = await git(gate, ["cat-file", "blob", object]);
+    if (blob.status !== 0) {
+      scanError("cannot read a link's target");
+    }
+    const parent = name.slice(0, name.lastIndexOf("/") + 1);
+    mkdirSync(pathUnder(dir, parent), { recursive: true });
+    // An unmerged path holds one entry per stage, so each target is added on its own line.
+    appendFileSync(
+      pathUnder(dir, name),
+      Buffer.concat([blob.stdout, Buffer.from(NEWLINE)]),
+    );
+  });
+  if (links.length === 0) {
+    return { args: [], dir };
+  }
+  const linksFile = path.join(gate.lists, `link-files-${ordinal}`);
+  writeFileSync(
+    linksFile,
+    nulList([...new Set(links.map(({ name }) => name))]),
+  );
+  return { args: ["--file-list", linksFile], dir };
+}
+
+/**
  * Lists the tracked tree, or the staged additions, and hands the paths to the leaf. A path is outbound as content and
- * as a name, and a listing that fails or ends early refuses the scan.
+ * as a name, and a listing that fails or ends early refuses the scan. Returns the staged targets of the listed links.
  * @param {Gate} gate
  * @param {readonly string[]} args
+ * @returns {Promise<Staging>}
  */
 async function addPaths(gate, args) {
   gate.listCount += 1;
@@ -175,6 +244,20 @@ async function addPaths(gate, args) {
   if (names.length > 0) {
     gate.args.push("--names-list", namesFile);
   }
+  return stageLinks(gate, records, ordinal);
+}
+
+/**
+ * Screens one listing of paths: its files and names, then the targets of its links.
+ * @param {Gate} gate
+ * @param {readonly string[]} listing - the Git arguments that list the paths
+ * @param {string} surface
+ * @returns {Promise<number>}
+ */
+async function screenPaths(gate, listing, surface) {
+  const links = await addPaths(gate, listing);
+  const status = await leaf(gate, surface);
+  return status === 0 ? stagedLeaf(gate, surface, links) : status;
 }
 
 /**
@@ -265,10 +348,6 @@ async function screenRange(gate, base, head) {
     head,
     gate.listCount,
   );
-  gate.historyDir = history.history;
-  if (history.files !== undefined) {
-    gate.historyArgs.push("--file-list", history.files);
-  }
   if (history.names !== undefined) {
     gate.args.push("--names-list", history.names);
   }
@@ -276,7 +355,10 @@ async function screenRange(gate, base, head) {
   if (diff !== 0) {
     return diff;
   }
-  return historyLeaf(gate, "diff");
+  return stagedLeaf(gate, "diff", {
+    args: history.files === undefined ? [] : ["--file-list", history.files],
+    dir: history.history,
+  });
 }
 
 /**
@@ -304,8 +386,7 @@ async function pullRequest(gate, env) {
   if (ref !== 0) {
     return ref;
   }
-  await addPaths(gate, ["ls-files", "-z"]);
-  return leaf(gate, "baseline");
+  return screenPaths(gate, ["ls-files", "-z"], "baseline");
 }
 
 /**
@@ -339,19 +420,12 @@ async function dispatch(gate, surface, env) {
     return commitMessage(gate, env);
   }
   if (surface === "pre-commit") {
-    await addPaths(gate, ["ls-files", "-z"]);
-    const tracked = await leaf(gate, "baseline");
+    const tracked = await screenPaths(gate, ["ls-files", "-z"], "baseline");
     if (tracked !== 0) {
       return tracked;
     }
-    await addPaths(gate, [
-      "diff",
-      "--cached",
-      "--name-only",
-      "-z",
-      "--diff-filter=ACMR",
-    ]);
-    return leaf(gate, "diff");
+    const staged = ["diff", "--cached", "--name-only", "-z", SCREENED_CHANGES];
+    return screenPaths(gate, staged, "diff");
   }
   if (surface === "pre-push") {
     const base = env.PUBLIC_SAFETY_BASE ?? "";
@@ -369,8 +443,7 @@ async function dispatch(gate, surface, env) {
   if (ref !== 0) {
     return ref;
   }
-  await addPaths(gate, ["ls-files", "-z"]);
-  return leaf(gate, "baseline");
+  return screenPaths(gate, ["ls-files", "-z"], "baseline");
 }
 
 /**
@@ -419,8 +492,6 @@ async function gateRun(base, here, env) {
     const gate = {
       args: [],
       defaultTerms: path.join(here, TERM_SET_DIR, TERM_SET_NAME),
-      historyArgs: [],
-      historyDir: "",
       listCount: 0,
       lists,
       scope,
