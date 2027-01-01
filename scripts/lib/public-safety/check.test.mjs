@@ -16,6 +16,7 @@ import { test } from "node:test";
 import { runCheck } from "./check.mjs";
 import {
   commitFile,
+  commitLink,
   gitIn,
   gitStandIn,
   initRepo,
@@ -601,6 +602,43 @@ await test("pre-push passes a range that only deletes, and one that only adds an
   const emptyAdd = await gateRun(t, fx.here, pushEnv(fx, deleted, emptied));
   assert.equal(emptyAdd.status, EXIT_CLEAN);
   assert.ok(emptyAdd.out.endsWith(`${PREFIX} pre-push: clean\n`));
+});
+
+await test("pre-push blocks a term a type change brings in, as a file becomes a link or a link a file", async (t) => {
+  const fx = gateFixture(t);
+  const { second } = twoCommits(fx.repo);
+  const linked = commitLink(fx.repo, "docs/next.md", TERM, "file to link");
+  const toLink = await gateRun(t, fx.here, pushEnv(fx, second, linked));
+  assert.equal(toLink.status, EXIT_BLOCKED);
+  assert.match(toLink.err, /diff: blocked/u);
+
+  const cleanLink = commitLink(fx.repo, "docs/base.md", "next.md", "link");
+  rmSync(path.join(fx.repo, "docs", "base.md"));
+  const filed = commitFile(fx.repo, "docs/base.md", `held ${TERM}\n`, "file");
+  const toFile = await gateRun(t, fx.here, pushEnv(fx, cleanLink, filed));
+  assert.equal(toFile.status, EXIT_BLOCKED);
+  assert.match(toFile.err, /diff: blocked/u);
+});
+
+await test("the pre-commit staged listing holds type changes, without help from the tracked listing", async (t) => {
+  const fx = gateFixture(t);
+  commitLink(fx.repo, "docs/notes.md", "absent.md", "link");
+  rmSync(path.join(fx.repo, "docs", "notes.md"));
+  writeRepoFile(fx.repo, "docs/notes.md", `held ${TERM}\n`);
+  gitIn(fx.repo, ["add", "--", "docs/notes.md"]);
+  const noTracked = gitStandIn(path.join(fx.base, "no-tracked"), [
+    { lines: ["exit 0"], match: "ls-files" },
+  ]);
+  const run = await gateRun(
+    t,
+    fx.here,
+    gateEnv(fx, {
+      PATH: pathWith(noTracked),
+      RHINO_GATE_SURFACE: "pre-commit",
+    }),
+  );
+  assert.equal(run.status, EXIT_BLOCKED);
+  assert.match(run.err, /diff: blocked/u);
 });
 
 await test("pre-push screens a merge resolution, and a binary addition as whole content", async (t) => {

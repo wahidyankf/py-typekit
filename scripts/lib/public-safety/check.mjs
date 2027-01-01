@@ -8,7 +8,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import path from "node:path";
-import { addRangeHistory, nulList } from "./history.mjs";
+import { addRangeHistory, nulList, SCREENED_CHANGES } from "./history.mjs";
 import { runPreflight } from "./preflight.mjs";
 import {
   assertCount,
@@ -349,7 +349,7 @@ async function dispatch(gate, surface, env) {
       "--cached",
       "--name-only",
       "-z",
-      "--diff-filter=ACMR",
+      SCREENED_CHANGES,
     ]);
     return leaf(gate, "diff");
   }

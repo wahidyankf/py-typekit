@@ -13,6 +13,7 @@ import {
   readFileSync,
   rmSync,
   statSync,
+  symlinkSync,
   writeFileSync,
 } from "node:fs";
 import os from "node:os";
@@ -392,6 +393,25 @@ export function writeRepoFile(repo, rel, content) {
  */
 export function commitFile(repo, rel, content, message) {
   writeRepoFile(repo, rel, content);
+  gitIn(repo, ["add", "--", rel]);
+  gitIn(repo, ["commit", "-q", "-m", message]);
+  return gitIn(repo, ["rev-parse", "HEAD"]);
+}
+
+/**
+ * Puts a symbolic link at a path of a repository, in place of whatever is there, then stages and commits that path
+ * alone. Replacing a regular file this way records a type change.
+ * @param {string} repo
+ * @param {string} rel
+ * @param {string} target
+ * @param {string} message
+ * @returns {string} the full commit ID
+ */
+export function commitLink(repo, rel, target, message) {
+  const link = path.join(repo, rel);
+  mkdirSync(path.dirname(link), { recursive: true });
+  rmSync(link, { force: true });
+  symlinkSync(target, link);
   gitIn(repo, ["add", "--", rel]);
   gitIn(repo, ["commit", "-q", "-m", message]);
   return gitIn(repo, ["rev-parse", "HEAD"]);

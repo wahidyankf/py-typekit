@@ -23,6 +23,9 @@ import {
 const EMPTY_TREE_SOURCE = "/dev/null";
 const SHORT_COMMIT_LENGTH = 12;
 const RENAME_PREFIX = "R";
+// The changes a listing screens: added, copied, modified, renamed, and type-changed paths. A type change, such as a
+// file that becomes a symbolic link, adds new content at an old name. Only a deletion adds nothing.
+export const SCREENED_CHANGES = "--diff-filter=ACMRT";
 // `git rev-parse --quiet --verify` exits 1 when a name does not resolve, and any other status is a failure to read.
 const NOT_RESOLVED = 1;
 
@@ -334,7 +337,7 @@ export async function addRangeHistory(scope, lists, base, head, ordinal) {
       "-M",
       "--name-status",
       "-z",
-      "--diff-filter=ACMR",
+      SCREENED_CHANGES,
     ]);
     if (changed.status !== 0) {
       scanError("cannot list a commit's changes");
